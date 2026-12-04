@@ -382,69 +382,42 @@ def _fallback_silent_wav() -> bytes:
 
 
 @lru_cache(maxsize=64)
+def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
+    """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
+    cleaned = text.strip()
+    if not cleaned:
+        return cleaned
+    client = _get_genai_client()
+    if client is None:
+        return cleaned
+    direction = (
+        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
+        if target_script == "urdu"
+        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
+    )
+    for model_name in _fast_model_chain():
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=f"{direction}\n\n{cleaned}",
+            )
+            if resp.text and resp.text.strip():
+                return resp.text.strip()
+        except Exception as exc:
+            logger.warning("Script conversion model %s failed: %s", model_name, exc)
+    return cleaned
+
+
+@lru_cache(maxsize=64)
 def cached_urdu_tts(text: str) -> bytes:
     """Synthesizes Urdu/Roman-Urdu audio using Gemini TTS with caching and WAV output."""
     cleaned = text.strip()[:500]
     if not cleaned:
         return _fallback_silent_wav()
 
-
-@lru_cache(maxsize=64)
-def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
-    """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
-    cleaned = text.strip()
-    if not cleaned:
-        return cleaned
-    client = _get_genai_client()
-    if client is None:
-        return cleaned
-    direction = (
-        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
-        if target_script == "urdu"
-        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
-    )
-    for model_name in _fast_model_chain():
-        try:
-            resp = client.models.generate_content(
-                model=model_name,
-                contents=f"{direction}\n\n{cleaned}",
-            )
-            if resp.text and resp.text.strip():
-                return resp.text.strip()
-        except Exception as exc:
-            logger.warning("Script conversion model %s failed: %s", model_name, exc)
-    return cleaned
-
     client = _get_genai_client()
     if client is None:
         return _fallback_silent_wav()
-
-
-@lru_cache(maxsize=64)
-def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
-    """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
-    cleaned = text.strip()
-    if not cleaned:
-        return cleaned
-    client = _get_genai_client()
-    if client is None:
-        return cleaned
-    direction = (
-        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
-        if target_script == "urdu"
-        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
-    )
-    for model_name in _fast_model_chain():
-        try:
-            resp = client.models.generate_content(
-                model=model_name,
-                contents=f"{direction}\n\n{cleaned}",
-            )
-            if resp.text and resp.text.strip():
-                return resp.text.strip()
-        except Exception as exc:
-            logger.warning("Script conversion model %s failed: %s", model_name, exc)
-    return cleaned
 
     settings = get_settings()
     from google.genai import types  # type: ignore
