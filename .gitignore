@@ -1,0 +1,11 @@
+.env
+backend/.env
+backend/service_account.json
+service_account.json
+backend/data/local_db.json
+backend/.pytest_cache/
+backend/__pycache__/
+**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+.DS_Store
