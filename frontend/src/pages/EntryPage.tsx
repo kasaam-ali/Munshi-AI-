@@ -266,13 +266,13 @@ export const EntryPage: React.FC<EntryPageProps> = ({
       {/* Page Title */}
       <div className="px-1">
         <h1
-          className={`text-2xl font-bold tracking-[-0.025em] text-[#0A1E3F] ${
-            isUrdu ? 'urdu-text' : ''
+          className={`text-[28px] leading-[1.2] font-bold tracking-[-0.025em] text-[#0A1E3F] ${
+            isUrdu ? 'urdu-text leading-[2.1]' : ''
           }`}
         >
           {t.entryTitle}
         </h1>
-        <p className={`mt-0.5 text-sm text-[#4E607A] ${isUrdu ? 'urdu-text' : ''}`}>
+        <p className={`mt-1 text-[14px] leading-[1.45] font-normal text-[#4E607A] ${isUrdu ? 'urdu-text leading-[2.1]' : ''}`}>
           {t.entrySubtitle}
         </p>
       </div>
@@ -312,8 +312,8 @@ export const EntryPage: React.FC<EntryPageProps> = ({
       )}
 
       {/* 3. Hero Capture Card */}
-      <section className="overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
-        <div className="p-6">
+      <section className="overflow-hidden rounded-xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+        <div className="px-5 py-5">
           {/* Segmented Mode Switch with layoutId="captureMode" */}
           <div
             role="tablist"

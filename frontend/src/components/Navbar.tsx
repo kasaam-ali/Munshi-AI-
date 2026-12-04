@@ -58,7 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col lg:justify-between lg:border-r lg:border-[#E2E8F0] lg:bg-white transition-[width] duration-200 ${
-          collapsed ? 'lg:w-[68px]' : 'lg:w-[248px]'
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[232px]'
         }`}
       >
         <div>
@@ -114,10 +114,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   )}
                 </div>
                 <div className="mt-1.5 flex items-center justify-between px-0.5">
-                  <p className={`text-[11px] font-medium text-[#64748B] ${isUrdu ? 'urdu-text py-1 overflow-visible' : ''}`}>
+                  <p className={`text-[12px] font-medium text-[#526580] ${isUrdu ? 'urdu-text py-1 overflow-visible' : ''}`}>
                     {t.shopName}
                   </p>
-                  <span className="urdu-text text-[11px] font-medium text-[#64748B]">
+                  <span className="urdu-text text-[12px] font-medium text-[#526580]">
                     خودکار کھاتہ
                   </span>
                 </div>
@@ -138,32 +138,32 @@ export const Navbar: React.FC<NavbarProps> = ({
                   title={collapsed ? tab.label : undefined}
                   aria-label={tab.label}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative w-full flex items-center rounded-xl py-2.5 text-[13px] font-medium transition-colors focus:outline-none ${
+                  className={`relative w-full flex h-9 items-center rounded-[10px] py-2 text-[14px] transition-colors focus:outline-none ${
                     collapsed ? 'justify-center px-0' : 'justify-between px-3'
                   } ${
                     isActive
-                      ? 'text-white'
-                      : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                      ? 'font-semibold text-white'
+                      : 'font-medium text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0A1E3F]'
                   }`}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="activeNavPill"
                       transition={NAV_SPRING}
-                      className="absolute inset-0 rounded-xl border border-[#1E3A5F] bg-[#1E3A5F] shadow-[0_6px_16px_-6px_rgba(30,58,95,0.45)]"
+                      className="absolute inset-0 rounded-[10px] border border-[#1E3A5F] bg-[#1E3A5F] shadow-[0_6px_16px_-6px_rgba(30,58,95,0.45)]"
                       aria-hidden="true"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2.5 min-w-0">
                     <Icon
-                      strokeWidth={1.75}
-                      className={`h-4 w-4 shrink-0 ${
+                      strokeWidth={1.85}
+                      className={`h-[17px] w-[17px] shrink-0 ${
                         isActive ? 'text-[#10D475]' : 'text-[#64748B]'
                       }`}
                       aria-hidden="true"
                     />
                     {!collapsed && (
-                      <span className={isUrdu ? 'urdu-text text-sm py-1 overflow-visible' : 'truncate'}>
+                      <span className={isUrdu ? 'urdu-text text-[14px] leading-[2.1] py-1 overflow-visible' : 'truncate'}>
                         {tab.label}
                       </span>
                     )}
@@ -185,7 +185,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Minimal Footer Status */}
         <div className="border-t border-[#E2E8F0] px-3 py-3">
           <div
-            className={`flex items-center rounded-lg bg-[#F8FAFC] py-2 text-[11px] font-medium text-[#64748B] ${
+            className={`flex items-center rounded-lg bg-[#F8FAFC] py-2 text-[12px] font-medium text-[#526580] ${
               collapsed ? 'justify-center px-0' : 'gap-2 px-3'
             }`}
             title={sheetsConnected ? t.sheetSynced : t.localKhataDb}

@@ -58,18 +58,18 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1
-            className={`text-2xl font-bold tracking-[-0.025em] text-[#0A1E3F] ${
-              isUrdu ? 'urdu-text' : ''
+            className={`text-[28px] leading-[1.2] font-bold tracking-[-0.025em] text-[#0A1E3F] ${
+              isUrdu ? 'urdu-text leading-[2.1]' : ''
             }`}
           >
             {t.weeklyTitle}
           </h1>
-          <p className={`mt-0.5 text-sm text-[#4E607A] ${isUrdu ? 'urdu-text' : ''}`}>
+          <p className={`mt-1 text-[14px] leading-[1.45] font-normal text-[#4E607A] ${isUrdu ? 'urdu-text leading-[2.1]' : ''}`}>
             {t.weeklySubtitle}
           </p>
         </div>
@@ -78,16 +78,16 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
           type="button"
           disabled={isRunning}
           onClick={() => void handleRunWeekly()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0A1E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#163668] disabled:opacity-60"
+          className="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#0A1E3F] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#163668] disabled:opacity-60"
         >
           {isRunning ? (
             <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="h-[15px] w-[15px] animate-spin rounded-full border-2 border-white border-t-transparent" />
               <span>{t.weeklyRunningBtn}</span>
             </>
           ) : (
             <>
-              <Play strokeWidth={1.75} className="h-3.5 w-3.5 fill-current text-[#10D475]" />
+              <Play strokeWidth={1.85} className="h-[15px] w-[15px] fill-current text-[#10D475]" />
               <span>{t.runWeeklyBtn}</span>
             </>
           )}
@@ -130,18 +130,19 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: 0 }}
               whileHover={{ y: -2 }}
-              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+              className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
                 {t.sales7d}
               </span>
-              <div className="mt-1.5">
+              <div className="mt-2">
                 <CurrencyAmount
                   amount={activePulse.total_sale_7d_pkr}
-                  className="text-xl font-bold text-[#1E293B]"
+                  className="text-[20px] font-bold text-[#1E293B]"
+                  rsClassName="text-[12px] font-semibold text-[#64748B] mr-0.5"
                 />
               </div>
-              <span className="mt-1 block text-[11px] text-[#7E8FA6] tabular-nums">
+              <span className="mt-2 block text-[12px] text-[#64748B] tabular-nums">
                 {activePulse.period_label}
               </span>
             </motion.div>
@@ -150,16 +151,16 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: 0.05 }}
               whileHover={{ y: -2 }}
-              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+              className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
                 {t.cashIn7d}
               </span>
-              <div className="mt-1.5">
+              <div className="mt-2">
                 <CurrencyAmount
                   amount={activePulse.total_cash_in_7d_pkr}
-                  className="text-xl font-bold text-[#009B52]"
-                  rsClassName="text-[#009B52]/70"
+                  className="text-[20px] font-bold text-[#009B52]"
+                  rsClassName="text-[12px] font-semibold text-[#009B52]/75 mr-0.5"
                 />
               </div>
             </motion.div>
@@ -168,16 +169,16 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: 0.1 }}
               whileHover={{ y: -2 }}
-              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+              className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
                 {t.udhaarOut7d}
               </span>
-              <div className="mt-1.5">
+              <div className="mt-2">
                 <CurrencyAmount
                   amount={activePulse.total_udhaar_7d_pkr}
-                  className="text-xl font-bold text-[#D97706]"
-                  rsClassName="text-[#D97706]/70"
+                  className="text-[20px] font-bold text-[#D97706]"
+                  rsClassName="text-[12px] font-semibold text-[#D97706]/75 mr-0.5"
                 />
               </div>
             </motion.div>
@@ -186,12 +187,12 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: 0.15 }}
               whileHover={{ y: -2 }}
-              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+              className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
                 {t.recoveryRate}
               </span>
-              <p className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-[#009B52] tabular-nums">
+              <p className="mt-2 text-[20px] font-bold tracking-[-0.02em] text-[#009B52] tabular-nums">
                 {Math.round(activePulse.recovery_rate_pct)}%
               </p>
             </motion.div>

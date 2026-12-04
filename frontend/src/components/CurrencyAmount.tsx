@@ -23,7 +23,7 @@ export const CurrencyAmount: React.FC<CurrencyAmountProps> = ({
       className={`inline-flex items-baseline font-semibold tracking-[-0.03em] tabular-nums ${className}`}
     >
       {prefix ? <span className="mr-0.5">{prefix}</span> : null}
-      <span className={`text-[0.55em] font-medium text-[#7E8FA6] mr-1 ${rsClassName}`}>
+      <span className={rsClassName || 'text-[11.5px] font-medium text-[#64748B] mr-0.5'}>
         Rs.
       </span>
       <span>{formatted}</span>

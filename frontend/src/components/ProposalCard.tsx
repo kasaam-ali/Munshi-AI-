@@ -364,16 +364,16 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
                   txType: editedType,
                 })
               }
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0A1E3F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#163668] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#0A1E3F] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#163668] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isCommitting ? (
                 <>
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span className="h-[15px] w-[15px] animate-spin rounded-full border-2 border-white border-t-transparent" />
                   <span>{t.syncing}</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 strokeWidth={1.75} className="h-3.5 w-3.5 text-[#10D475]" aria-hidden="true" />
+                  <CheckCircle2 strokeWidth={1.85} className="h-[15px] w-[15px] text-[#10D475]" aria-hidden="true" />
                   <span>{t.confirmAndSync}</span>
                 </>
               )}

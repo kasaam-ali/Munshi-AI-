@@ -178,21 +178,21 @@ export const App: React.FC = () => {
 
       <div
         className={`transition-[padding] duration-200 ${
-          sidebarCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[248px]'
+          sidebarCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[232px]'
         }`}
       >
         {/* Desktop Top-Right Minimal Utility Bar (Linear / Stripe / Vercel style) */}
-        <div className="hidden lg:flex items-center justify-end gap-2 px-8 pt-4 pb-1">
+        <div className="hidden lg:flex items-center justify-end gap-2 px-7 pt-4 pb-1">
           {/* Language Switcher */}
           <div
             role="group"
             aria-label="Language Toggle"
-            className="inline-flex items-center rounded-xl border border-[#E2E8F0] bg-white p-0.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+            className="inline-flex h-8 items-center rounded-lg border border-[#E2E8F0] bg-white p-0.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
           >
             <button
               type="button"
               onClick={() => setLanguage('roman')}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`rounded-md px-3 py-1 text-[12.5px] font-medium transition-colors ${
                 language === 'roman'
                   ? 'bg-[#EFF6FF] text-[#1E40AF]'
                   : 'text-[#64748B] hover:text-[#1E293B]'
@@ -203,7 +203,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setLanguage('urdu')}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors urdu-text overflow-visible ${
+              className={`rounded-md px-3 py-1 text-[12.5px] font-medium transition-colors urdu-text leading-[2.1] overflow-visible ${
                 language === 'urdu'
                   ? 'bg-[#EFF6FF] text-[#1E40AF]'
                   : 'text-[#64748B] hover:text-[#1E293B]'
@@ -220,11 +220,11 @@ export const App: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               title={t.liveSheet}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#BCEAD5] hover:bg-[#E8F7F0]/40 hover:text-[#0A1E3F]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-medium text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#BCEAD5] hover:bg-[#E8F7F0]/40 hover:text-[#0A1E3F]"
             >
-              <FileSpreadsheet strokeWidth={1.75} className="h-3.5 w-3.5 text-[#009B52]" aria-hidden="true" />
-              <span className={isUrdu ? 'urdu-text overflow-visible' : ''}>{t.liveSheet}</span>
-              <ArrowUpRight strokeWidth={1.75} className="h-3 w-3 text-[#94A3B8]" aria-hidden="true" />
+              <FileSpreadsheet strokeWidth={1.85} className="h-[14px] w-[14px] text-[#009B52]" aria-hidden="true" />
+              <span className={isUrdu ? 'urdu-text leading-[2.1] overflow-visible' : ''}>{t.liveSheet}</span>
+              <ArrowUpRight strokeWidth={1.85} className="h-[14px] w-[14px] text-[#94A3B8]" aria-hidden="true" />
             </a>
           )}
 
@@ -234,11 +234,11 @@ export const App: React.FC = () => {
             onClick={() => setNotificationsOpen(true)}
             title={t.alertsScheduleTitle}
             aria-label="Open notifications"
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#475569] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-[#F8FAFC] hover:text-[#1E293B]"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-[#F8FAFC] hover:text-[#1E293B]"
           >
-            <Bell strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+            <Bell strokeWidth={1.85} className="h-[15px] w-[15px]" aria-hidden="true" />
             {unreadNotifications > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#DC2626] px-1 font-mono text-[10px] font-medium text-white tabular-nums">
+              <span className="absolute -top-1 -right-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#DC2626] px-1 font-mono text-[10px] font-semibold text-white ring-2 ring-[#F4F7FB] tabular-nums">
                 {unreadNotifications}
               </span>
             )}
@@ -247,7 +247,7 @@ export const App: React.FC = () => {
 
         <main
           dir={isUrdu ? 'rtl' : 'ltr'}
-          className="mx-auto max-w-5xl px-5 py-6 pb-28 sm:px-8 lg:py-7 lg:pb-12"
+          className="mx-auto max-w-[1140px] space-y-5 px-5 py-5 pb-28 sm:px-7 lg:pb-10"
         >
         {loadError || !dashboard ? (
           <div className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-8 text-center shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">

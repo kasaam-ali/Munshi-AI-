@@ -70,18 +70,18 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1
-            className={`text-2xl font-bold tracking-[-0.025em] text-[#0A1E3F] ${
-              isUrdu ? 'urdu-text' : ''
+            className={`text-[28px] leading-[1.2] font-bold tracking-[-0.025em] text-[#0A1E3F] ${
+              isUrdu ? 'urdu-text leading-[2.1]' : ''
             }`}
           >
             {t.customersTitle}
           </h1>
-          <p className={`mt-0.5 text-sm text-[#4E607A] ${isUrdu ? 'urdu-text' : ''}`}>
+          <p className={`mt-1 text-[14px] leading-[1.45] font-normal text-[#4E607A] ${isUrdu ? 'urdu-text leading-[2.1]' : ''}`}>
             {t.customersSubtitle}
           </p>
         </div>
@@ -134,15 +134,15 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
       )}
 
       {/* Desktop Mercury-Style Ledger Table */}
-      <div className="hidden md:block overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+      <div className="hidden md:block overflow-hidden rounded-xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
-              <th className="px-6 py-3.5">{t.colCustomer}</th>
+            <tr className="border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
+              <th className="px-5 py-3.5">{t.colCustomer}</th>
               <th className="px-4 py-3.5">{t.colStatus}</th>
               <th className="px-4 py-3.5">{t.colCreditUtil}</th>
               <th className="px-4 py-3.5 text-right">{t.colUdhaarBalance}</th>
-              <th className="px-6 py-3.5 text-right">{t.colActions}</th>
+              <th className="px-5 py-3.5 text-right">{t.colActions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#0A1E3F]/[0.07]">
@@ -175,14 +175,14 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
 
                 return (
                   <tr key={c.customer_id} className="transition-colors hover:bg-[#F8FAFC]">
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0A1E3F]/[0.07] text-xs font-bold text-[#0A1E3F]">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0A1E3F]/[0.07] text-xs font-bold text-[#0A1E3F]">
                           {getInitials(c.name)}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-[#0A1E3F]">{c.name}</p>
-                          <p className="mt-0.5 font-mono text-xs text-[#7E8FA6] tabular-nums">
+                          <p className="text-[14px] font-semibold text-[#0A1E3F]">{c.name}</p>
+                          <p className="mt-0.5 font-mono text-[12.5px] text-[#526580] tabular-nums">
                             {c.phone}
                           </p>
                         </div>

@@ -67,18 +67,18 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
   const udhaarPct = totalFlow > 0 ? 100 - cashPct : 50;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1
-            className={`text-2xl font-bold tracking-[-0.025em] text-[#0A1E3F] ${
-              isUrdu ? 'urdu-text' : ''
+            className={`text-[28px] leading-[1.2] font-bold tracking-[-0.025em] text-[#0A1E3F] ${
+              isUrdu ? 'urdu-text leading-[2.1]' : ''
             }`}
           >
             {t.closingTitle}
           </h1>
-          <p className={`mt-0.5 text-sm text-[#4E607A] ${isUrdu ? 'urdu-text' : ''}`}>
+          <p className={`mt-1 text-[14px] leading-[1.45] font-normal text-[#4E607A] ${isUrdu ? 'urdu-text leading-[2.1]' : ''}`}>
             {t.closingSubtitle}
           </p>
         </div>
@@ -87,16 +87,16 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
           type="button"
           disabled={isRunning}
           onClick={() => void handleRunClosing()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0A1E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#163668] disabled:opacity-60"
+          className="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#0A1E3F] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#163668] disabled:opacity-60"
         >
           {isRunning ? (
             <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="h-[15px] w-[15px] animate-spin rounded-full border-2 border-white border-t-transparent" />
               <span>{t.closingRunningBtn}</span>
             </>
           ) : (
             <>
-              <Play strokeWidth={1.75} className="h-3.5 w-3.5 fill-current text-[#10D475]" />
+              <Play strokeWidth={1.85} className="h-[15px] w-[15px] fill-current text-[#10D475]" />
               <span>{t.runClosingBtn}</span>
             </>
           )}
@@ -151,15 +151,16 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, delay: 0 }}
                 whileHover={{ y: -2 }}
-                className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-6 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+                className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
               >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
                   {t.aajKiKulSale}
                 </span>
                 <div className="mt-2">
                   <CurrencyAmount
                     amount={activeReport.total_sale_pkr}
-                    className="text-2xl font-bold text-[#1E293B]"
+                    className="text-[28px] leading-[1.15] font-bold tracking-[-0.03em] text-[#1E293B]"
+                    rsClassName="text-[14px] font-semibold text-[#64748B] mr-1"
                   />
                 </div>
               </motion.div>
@@ -168,16 +169,16 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, delay: 0.05 }}
                 whileHover={{ y: -2 }}
-                className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-6 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+                className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
               >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
                   {t.cashOnlineIn}
                 </span>
                 <div className="mt-2">
                   <CurrencyAmount
                     amount={activeReport.cash_in_pkr}
-                    className="text-2xl font-bold text-[#009B52]"
-                    rsClassName="text-[#009B52]/70"
+                    className="text-[28px] leading-[1.15] font-bold tracking-[-0.03em] text-[#009B52]"
+                    rsClassName="text-[14px] font-semibold text-[#009B52]/75 mr-1"
                   />
                 </div>
               </motion.div>
@@ -186,28 +187,28 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, delay: 0.1 }}
                 whileHover={{ y: -2 }}
-                className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-6 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+                className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
               >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#526580]">
                   {t.nayaUdhaarOut}
                 </span>
                 <div className="mt-2">
                   <CurrencyAmount
                     amount={activeReport.udhaar_out_pkr}
-                    className="text-2xl font-bold text-[#D97706]"
-                    rsClassName="text-[#D97706]/70"
+                    className="text-[28px] leading-[1.15] font-bold tracking-[-0.03em] text-[#D97706]"
+                    rsClassName="text-[14px] font-semibold text-[#D97706]/75 mr-1"
                   />
                 </div>
               </motion.div>
             </div>
 
             {/* Proportion Bar Card */}
-            <div className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white px-6 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04)]">
+            <div className="rounded-xl border border-[#0A1E3F]/[0.08] bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(10,30,63,0.04)]">
               <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[#4E607A] tabular-nums">
                 <span>{t.cashOnlinePctLabel(cashPct)}</span>
                 <span>{t.udhaarOutPctLabel(udhaarPct)}</span>
               </div>
-              <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#0A1E3F]/[0.07]">
+              <div className="flex h-[5px] w-full overflow-hidden rounded-full bg-[#0A1E3F]/[0.07]">
                 <div
                   className="h-full bg-[#009B52] transition-all duration-500"
                   style={{ width: `${cashPct}%` }}
@@ -234,28 +235,28 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
           )}
 
           {/* Customer-wise Breakdown & Overdue Flags */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
-              <div className="flex items-center gap-2 border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-6 py-4">
-                <Users strokeWidth={1.75} className="h-4 w-4 text-[#009B52]" />
-                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <section className="overflow-hidden rounded-xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+              <div className="flex items-center gap-2 border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-5 py-3.5">
+                <Users strokeWidth={1.85} className="h-[15px] w-[15px] text-[#009B52]" />
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#0A1E3F]">
                   {t.customerBreakdownTitle}
                 </h2>
               </div>
               {activeReport.customer_summaries.length === 0 ? (
-                <p className="p-6 text-sm text-[#4E607A]">{t.noActivityToday}</p>
+                <p className="p-5 text-sm text-[#4E607A]">{t.noActivityToday}</p>
               ) : (
                 <div className="divide-y divide-[#0A1E3F]/[0.07]">
                   {activeReport.customer_summaries.map((cs, idx) => (
                     <div
                       key={cs.customer_id || idx}
-                      className="flex items-center justify-between px-6 py-3.5 hover:bg-[#F8FAFC]"
+                      className="flex items-center justify-between px-5 py-3 hover:bg-[#F8FAFC]"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-[#0A1E3F]">
+                        <p className="text-[14px] font-semibold text-[#0A1E3F]">
                           {cs.customer_name}
                         </p>
-                        <p className="text-xs text-[#4E607A] tabular-nums">
+                        <p className="text-[12.5px] text-[#526580] tabular-nums">
                           {typeof cs.aaj_udhaar_pkr === 'number' && cs.aaj_udhaar_pkr > 0
                             ? `${t.udhaarPrefix}: ${formatPKR(cs.aaj_udhaar_pkr)} `
                             : ''}
@@ -266,7 +267,8 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
                       </div>
                       <CurrencyAmount
                         amount={cs.closing_balance_pkr}
-                        className="text-sm font-bold text-[#0A1E3F]"
+                        className="text-[14.5px] font-semibold text-[#0A1E3F]"
+                        rsClassName="text-[11.5px] font-medium text-[#64748B] mr-0.5"
                       />
                     </div>
                   ))}
@@ -274,32 +276,32 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
               )}
             </section>
 
-            <section className="overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
-              <div className="flex items-center gap-2 border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-6 py-4">
-                <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-[#DC2626]" />
-                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F]">
+            <section className="overflow-hidden rounded-xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+              <div className="flex items-center gap-2 border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-5 py-3.5">
+                <AlertTriangle strokeWidth={1.85} className="h-[15px] w-[15px] text-[#DC2626]" />
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#0A1E3F]">
                   {t.overdueRiskFlagsTitle}
                 </h2>
               </div>
               {activeReport.overdue_customers.length === 0 ? (
-                <p className="p-6 text-sm text-[#4E607A]">{t.noOverdueCustomers}</p>
+                <p className="p-5 text-sm text-[#4E607A]">{t.noOverdueCustomers}</p>
               ) : (
                 <div className="divide-y divide-[#0A1E3F]/[0.07]">
                   {activeReport.overdue_customers.map((oc) => (
                     <div
                       key={oc.customer_id}
-                      className="flex items-center justify-between px-6 py-3.5 hover:bg-[#F8FAFC]"
+                      className="flex items-center justify-between px-5 py-3 hover:bg-[#F8FAFC]"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-[#0A1E3F]">{oc.name}</p>
-                        <p className="text-xs font-medium text-[#DC2626] tabular-nums">
+                        <p className="text-[14px] font-semibold text-[#0A1E3F]">{oc.name}</p>
+                        <p className="text-[12.5px] font-medium text-[#DC2626] tabular-nums">
                           {t.daysOverdueText(oc.days_overdue)}
                         </p>
                       </div>
                       <CurrencyAmount
                         amount={oc.balance_pkr}
-                        className="text-sm font-bold text-[#DC2626]"
-                        rsClassName="text-[#DC2626]/70"
+                        className="text-[14.5px] font-semibold text-[#DC2626]"
+                        rsClassName="text-[11.5px] font-medium text-[#DC2626]/75 mr-0.5"
                       />
                     </div>
                   ))}
