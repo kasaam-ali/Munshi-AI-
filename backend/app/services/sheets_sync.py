@@ -16,43 +16,43 @@ SCOPES = [
 ]
 
 TX_HEADERS = [
-    "tx_id",
-    "date_str",
-    "created_at",
-    "customer_id",
-    "customer_name",
-    "type",
-    "amount_pkr",
-    "items",
-    "tid",
-    "payment_method",
-    "balance_before_pkr",
-    "balance_after_pkr",
-    "source",
-    "notes",
+    "Tx ID",
+    "Date",
+    "Time (UTC)",
+    "Customer ID",
+    "Customer Name",
+    "Type",
+    "Amount (PKR)",
+    "Items",
+    "TID",
+    "Method",
+    "Prev Bal (PKR)",
+    "New Bal (PKR)",
+    "Source",
+    "Notes",
 ]
 
 CUSTOMER_HEADERS = [
-    "customer_id",
-    "name",
-    "phone",
-    "balance_pkr",
-    "credit_limit_pkr",
-    "days_overdue",
-    "last_activity_date",
-    "is_overdue",
-    "limit_breached",
+    "Customer ID",
+    "Customer Name",
+    "Phone",
+    "Current Udhaar (PKR)",
+    "Credit Limit (PKR)",
+    "Days Overdue",
+    "Last Activity",
+    "Overdue?",
+    "Limit Breached?",
 ]
 
 CLOSING_HEADERS = [
-    "closing_id",
-    "date_str",
-    "created_at",
-    "total_sale_pkr",
-    "cash_in_pkr",
-    "udhaar_out_pkr",
-    "tx_count",
-    "urdu_brief",
+    "Closing ID",
+    "Date",
+    "Time (UTC)",
+    "Total Sale (PKR)",
+    "Cash In (PKR)",
+    "Udhaar Out (PKR)",
+    "Tx Count",
+    "Urdu Munshi Brief",
 ]
 
 
@@ -117,19 +117,61 @@ class GoogleSheetsSync:
             logger.warning("Google Sheets sync disabled (%s)", exc)
             self._connected = False
 
-    def _ensure_worksheet(self, title: str, headers: list[str]):
+    def _style_header_and_totals(self, ws, total_row: Optional[list] = None) -> None:
+        try:
+            ws.freeze(rows=1)
+            ws.format(
+                "1:1",
+                {
+                    "backgroundColor": {"red": 0.06, "green": 0.43, "blue": 0.31},
+                    "textFormat": {"bold": True, "foregroundColor": {"red": 1.0, "green": 1.0, "blue": 1.0}},
+                    "horizontalAlignment": "CENTER",
+                },
+            )
+            if total_row is not None:
+                ws.update("A2", [total_row], value_input_option="USER_ENTERED")
+                ws.format(
+                    "2:2",
+                    {
+                        "backgroundColor": {"red": 0.99, "green": 0.97, "blue": 0.90},
+                        "textFormat": {"bold": True, "foregroundColor": {"red": 0.08, "green": 0.08, "blue": 0.07}},
+                    },
+                )
+        except Exception as exc:
+            logger.debug("Sheet styling skipped (%s)", exc)
+
+    def _ensure_worksheet(self, title: str, headers: list[str], total_row: Optional[list] = None):
         assert self._spreadsheet is not None
         try:
             ws = self._spreadsheet.worksheet(title)
         except Exception:
             ws = self._spreadsheet.add_worksheet(title=title, rows=500, cols=len(headers) + 2)
         existing = ws.row_values(1)
-        if not existing:
-            ws.append_row(headers, value_input_option="USER_ENTERED")
+        if not existing or existing[0] != headers[0]:
+            ws.update("A1", [headers], value_input_option="USER_ENTERED")
+            self._style_header_and_totals(ws, total_row=total_row)
         return ws
 
+    def _tx_total_row(self) -> list:
+        return [
+            "TOTAL",
+            '=COUNTA(A3:A500)&" Entries"',
+            "",
+            "",
+            "",
+            "",
+            "=SUM(G3:G500)",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Auto-calculated live",
+        ]
+
     def _ensure_tabs(self) -> None:
-        self._ensure_worksheet("Transactions", TX_HEADERS)
+        self._ensure_worksheet("Transactions", TX_HEADERS, total_row=self._tx_total_row())
         self._ensure_worksheet("Customer_Balances", CUSTOMER_HEADERS)
         self._ensure_worksheet("Closings_Reports", CLOSING_HEADERS)
 
@@ -160,7 +202,18 @@ class GoogleSheetsSync:
             return False
         try:
             ws = self._ensure_worksheet("Customer_Balances", CUSTOMER_HEADERS)
-            rows = [CUSTOMER_HEADERS] + [
+            total_row = [
+                "TOTAL",
+                f"{len(customers)} Customers",
+                "",
+                "=SUM(D3:D200)",
+                "=SUM(E3:E200)",
+                "",
+                "",
+                '=COUNTIF(H3:H200,"TRUE")&" Overdue"',
+                '=COUNTIF(I3:I200,"TRUE")&" Breached"',
+            ]
+            rows = [CUSTOMER_HEADERS, total_row] + [
                 [
                     c.customer_id,
                     c.name,
@@ -169,13 +222,23 @@ class GoogleSheetsSync:
                     c.credit_limit_pkr,
                     c.days_overdue,
                     c.last_activity_date,
-                    str(c.is_overdue),
-                    str(c.limit_breached),
+                    str(c.is_overdue).upper(),
+                    str(c.limit_breached).upper(),
                 ]
                 for c in customers
             ]
             ws.clear()
             ws.update("A1", rows, value_input_option="USER_ENTERED")
+            self._style_header_and_totals(ws, total_row=total_row)
+            for idx, c in enumerate(customers, start=3):
+                if c.is_overdue or c.limit_breached:
+                    ws.format(
+                        f"A{idx}:I{idx}",
+                        {
+                            "backgroundColor": {"red": 0.99, "green": 0.95, "blue": 0.95},
+                            "textFormat": {"bold": True, "foregroundColor": {"red": 0.78, "green": 0.12, "blue": 0.12}},
+                        },
+                    )
             return True
         except Exception as exc:
             logger.warning("Failed syncing Customer_Balances: %s", exc)
@@ -187,7 +250,7 @@ class GoogleSheetsSync:
         if not self._connected or self._spreadsheet is None:
             return False
         try:
-            ws = self._ensure_worksheet("Transactions", TX_HEADERS)
+            ws = self._ensure_worksheet("Transactions", TX_HEADERS, total_row=self._tx_total_row())
             ws.append_row(
                 [
                     tx.tx_id,

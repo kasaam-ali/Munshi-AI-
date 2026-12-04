@@ -136,26 +136,37 @@ async def intake_voice(request: Request) -> PendingEntryProposal:
             status_code=400, detail="Provide either 'text' or 'audio' file."
         )
 
-    extracted = extract_from_voice(
+    extracted_entries = extract_from_voice(
         text=text_val,
         audio_bytes=audio_bytes,
         mime_type=mime_type,
         customer_names=customer_names,
     )
+    if not isinstance(extracted_entries, list):
+        extracted_entries = [extracted_entries]
 
-    return build_pending_proposal(
-        source="VOICE",
-        transcript_or_summary=extracted.transcript_or_summary or (text_val or "Voice entry"),
-        customer_name=extracted.customer_name,
-        tx_type=extracted.type,
-        amount_pkr=extracted.amount_pkr,
-        items=extracted.items,
-        tid=extracted.tid,
-        payment_method=extracted.payment_method,
-        confidence=extracted.confidence,
-        customers=customers,
-        existing_transactions=transactions,
-    )
+    proposals: list[PendingEntryProposal] = []
+    for item in extracted_entries:
+        proposals.append(
+            build_pending_proposal(
+                source="VOICE",
+                transcript_or_summary=item.transcript_or_summary or (text_val or "Voice entry"),
+                customer_name=item.customer_name,
+                tx_type=item.type,
+                amount_pkr=item.amount_pkr,
+                items=item.items,
+                tid=item.tid,
+                payment_method=item.payment_method,
+                confidence=item.confidence,
+                customers=customers,
+                existing_transactions=transactions,
+            )
+        )
+
+    primary = proposals[0]
+    if len(proposals) > 1:
+        primary.additional_proposals = proposals[1:]
+    return primary
 
 
 @router.post("/intake/receipt", response_model=PendingEntryProposal)

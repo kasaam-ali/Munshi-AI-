@@ -64,6 +64,10 @@ class PendingEntryProposal(BaseModel):
     requires_human_override: bool = False
     urdu_summary: str
     deterministic_checks: list[str] = Field(default_factory=list)
+    additional_proposals: list["PendingEntryProposal"] = Field(default_factory=list)
+
+
+PendingEntryProposal.model_rebuild()
 
 
 class TransactionCommitRequest(BaseModel):

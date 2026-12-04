@@ -28,6 +28,28 @@ class ExtractedTransaction(BaseModel):
     transcript_or_summary: str = ""
 
 
+class ExtractedBatch(BaseModel):
+    entries: list[ExtractedTransaction] = Field(default_factory=list)
+
+
+def _fast_model_chain() -> list[str]:
+    """Prioritize low-latency flash models for real-time voice & OCR intake."""
+    settings = get_settings()
+    preferred = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.8-flash",
+        *settings.model_chain,
+    ]
+    seen: set[str] = set()
+    chain: list[str] = []
+    for m in preferred:
+        if m and m not in seen:
+            seen.add(m)
+            chain.append(m)
+    return chain
+
+
 def _get_genai_client():
     settings = get_settings()
     key = settings.GEMINI_API_KEY
@@ -119,32 +141,32 @@ def _heuristic_parse_text(
     )
 
 
-def _call_gemini_structured(contents: list, fallback_text: str, customer_names: list[str]) -> ExtractedTransaction:
+def _call_gemini_batch(contents: list, fallback_text: str, customer_names: list[str]) -> list[ExtractedTransaction]:
     client = _get_genai_client()
     if client is None:
-        return _heuristic_parse_text(fallback_text, customer_names)
+        return [_heuristic_parse_text(fallback_text, customer_names)]
 
-    settings = get_settings()
     from google.genai import types  # type: ignore
 
-    for model_name in settings.model_chain:
+    for model_name in _fast_model_chain():
         try:
             resp = client.models.generate_content(
                 model=model_name,
                 contents=contents,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    response_schema=ExtractedTransaction,
+                    response_schema=ExtractedBatch,
                     temperature=0.1,
                 ),
             )
             if resp.text:
-                data = json.loads(resp.text)
-                return ExtractedTransaction(**data)
+                batch = ExtractedBatch.model_validate_json(resp.text)
+                if batch.entries:
+                    return batch.entries
         except Exception as exc:
-            logger.warning("Model %s failed (%s), trying fallback...", model_name, exc)
+            logger.warning("Fast model %s failed (%s), trying fallback...", model_name, exc)
 
-    return _heuristic_parse_text(fallback_text, customer_names)
+    return [_heuristic_parse_text(fallback_text, customer_names)]
 
 
 def extract_from_voice(
@@ -153,18 +175,18 @@ def extract_from_voice(
     audio_bytes: Optional[bytes],
     mime_type: Optional[str],
     customer_names: list[str],
-) -> ExtractedTransaction:
-    """Extracts structured khata transaction from Urdu/English voice or text."""
+) -> list[ExtractedTransaction]:
+    """Extracts 1 or multiple structured khata transactions from Urdu/English voice or text."""
     prompt = (
-        "You are MunshiAI, a Pakistani kiryana/karyana shopkeeper bookkeeping extractor. "
-        "Extract the transaction into JSON. "
+        "You are MunshiAI, a fast Pakistani kiryana/karyana shopkeeper bookkeeping extractor. "
+        "Extract ALL transactions mentioned into JSON `entries` list (if 1 customer/sale, return 1 item; if 2 or 3 customers are spoken in one note, return each as a separate entry). "
         f"Known customers: {', '.join(customer_names)}. "
         "Rules: "
-        "- type must be UDHAAR (credit given to customer), PAYMENT (customer paying back balance), or CASH_SALE (walk-in cash sale). "
-        "- amount_pkr must be an integer in PKR. "
+        "- type must be UDHAAR (credit), PAYMENT (vasooli/payment received), or CASH_SALE. "
+        "- amount_pkr must be an integer in PKR (0 if price not stated). "
         "- items should be normalized Pakistani grocery names if mentioned (e.g. 'Cheeni 1kg', 'Cooking Oil 1L', 'Tapal Danedar', 'Atta 10kg', 'Doodh Pack', 'Daal Chana'). "
         "- payment_method must be one of CASH, EASYPAISA, JAZZCASH, RAAST, KHATA. "
-        "- Put a concise Urdu/Roman-Urdu or English summary in transcript_or_summary."
+        "- Put a concise summary in transcript_or_summary."
     )
     contents: list = [prompt]
     if text:
@@ -178,7 +200,7 @@ def extract_from_voice(
                 mime_type=mime_type or "audio/webm",
             )
         )
-    return _call_gemini_structured(contents, text or "Walk-in Cash sale 500", customer_names)
+    return _call_gemini_batch(contents, text or "Walk-in Cash sale 500", customer_names)
 
 
 def extract_from_receipt(
@@ -207,8 +229,7 @@ def extract_from_receipt(
             prompt,
             types.Part.from_bytes(data=image_bytes, mime_type=mime_type or "image/png"),
         ]
-        settings = get_settings()
-        for model_name in settings.model_chain:
+        for model_name in _fast_model_chain():
             try:
                 resp = client.models.generate_content(
                     model=model_name,

@@ -69,6 +69,7 @@ export interface PendingEntryProposal {
   requires_human_override: boolean;
   urdu_summary: string;
   deterministic_checks: string[];
+  additional_proposals?: PendingEntryProposal[];
 }
 
 export interface CommitTransactionRequest {

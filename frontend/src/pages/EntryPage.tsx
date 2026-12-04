@@ -57,10 +57,15 @@ export const EntryPage: React.FC<EntryPageProps> = ({
   // Proposal / loading / feedback state
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingLabel, setProcessingLabel] = useState('');
-  const [proposal, setProposal] = useState<PendingEntryProposal | null>(null);
+  const [proposals, setProposals] = useState<PendingEntryProposal[]>([]);
   const [isCommitting, setIsCommitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const applyProposalResponse = (res: PendingEntryProposal) => {
+    const all = [res, ...(res.additional_proposals ?? [])];
+    setProposals(all);
+  };
 
   useEffect(() => {
     if (!isRecording) {
@@ -113,7 +118,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
         setProcessingLabel('Munshi aap ki aawaz samajh raha hai...');
         try {
           const res = await apiClient.intakeVoiceAudio(audioBlob, 'voice.webm');
-          setProposal(res);
+          applyProposalResponse(res);
         } catch (err) {
           setErrorMsg(err instanceof Error ? err.message : 'Voice processing failed');
         } finally {
@@ -138,7 +143,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
     setProcessingLabel('Munshi entry tayyar kar raha hai...');
     try {
       const res = await apiClient.intakeVoiceText(clean);
-      setProposal(res);
+      applyProposalResponse(res);
       setQuickText('');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Voice text intake failed');
@@ -154,7 +159,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
     setProcessingLabel('Receipt / Parchi scan ho rahi hai...');
     try {
       const res = await apiClient.intakeReceipt(file, file.name, sourceHint);
-      setProposal(res);
+      applyProposalResponse(res);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Receipt scan failed');
     } finally {
@@ -172,7 +177,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
       if (!imgRes.ok) throw new Error(`Sample image load failed: ${samplePath}`);
       const blob = await imgRes.blob();
       const res = await apiClient.intakeReceipt(blob, filename, sourceHint);
-      setProposal(res);
+      applyProposalResponse(res);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Sample scan failed');
     } finally {
@@ -181,27 +186,29 @@ export const EntryPage: React.FC<EntryPageProps> = ({
     }
   };
 
-  const handleConfirmProposal = async (edits: ProposalConfirmEdits) => {
-    if (!proposal) return;
+  const handleConfirmProposal = async (
+    targetProposal: PendingEntryProposal,
+    edits: ProposalConfirmEdits
+  ) => {
     clearBanners();
     setIsCommitting(true);
     try {
       const customerChanged =
-        edits.customerName.trim().toLowerCase() !== proposal.customer_name.trim().toLowerCase();
+        edits.customerName.trim().toLowerCase() !== targetProposal.customer_name.trim().toLowerCase();
       const res = await apiClient.commitTransaction({
-        proposal_id: proposal.proposal_id,
-        customer_id: customerChanged ? null : proposal.customer_id,
+        proposal_id: targetProposal.proposal_id,
+        customer_id: customerChanged ? null : targetProposal.customer_id,
         customer_name: edits.customerName,
         type: edits.txType,
         amount_pkr: edits.amountPkr,
-        items: proposal.items,
-        tid: proposal.tid,
-        payment_method: proposal.payment_method,
+        items: targetProposal.items,
+        tid: targetProposal.tid,
+        payment_method: targetProposal.payment_method,
         confirmed: true,
         override_limit: edits.overrideLimit,
       });
 
-      setProposal(null);
+      setProposals((prev) => prev.filter((p) => p.proposal_id !== targetProposal.proposal_id));
       setSuccessMsg(
         `${res.customer.name} ka khata update ho gaya (${formatPKR(res.transaction.amount_pkr)}). ${
           res.sheets_synced ? 'Google Sheet bhi sync ho gayi!' : ''
@@ -481,15 +488,29 @@ export const EntryPage: React.FC<EntryPageProps> = ({
         </div>
       </section>
 
-      {/* Centered Human Gate Proposal Slip */}
-      {proposal && (
-        <ProposalCard
-          proposal={proposal}
-          inspectorMode={inspectorMode}
-          isCommitting={isCommitting}
-          onConfirm={handleConfirmProposal}
-          onDismiss={() => setProposal(null)}
-        />
+      {/* Centered Human Gate Proposal Slips (supports 1 or multiple spoken entries) */}
+      {proposals.length > 0 && (
+        <div className="space-y-4">
+          {proposals.length > 1 && (
+            <div className="flex items-center justify-between rounded-xl border border-[#0F6E4F]/30 bg-[#E7F5EF] px-4 py-2.5 text-xs font-medium text-[#0F6E4F]">
+              <span>
+                {proposals.length} entries aik sath detect hui hain — har aik ko verify karke confirm karein:
+              </span>
+            </div>
+          )}
+          {proposals.map((item) => (
+            <ProposalCard
+              key={item.proposal_id}
+              proposal={item}
+              inspectorMode={inspectorMode}
+              isCommitting={isCommitting}
+              onConfirm={(edits) => handleConfirmProposal(item, edits)}
+              onDismiss={() =>
+                setProposals((prev) => prev.filter((p) => p.proposal_id !== item.proposal_id))
+              }
+            />
+          ))}
+        </div>
       )}
 
       {inspectorMode && (
