@@ -112,7 +112,10 @@ export const EntryPage: React.FC<EntryPageProps> = ({
         const audioBlob = new Blob(audioChunksRef.current, {
           type: recorder.mimeType || 'audio/webm',
         });
-        if (audioBlob.size === 0) return;
+        if (audioBlob.size === 0) {
+          setErrorMsg('Aawaz record nahi hui — kam az kam 1 second bol kar stop karein.');
+          return;
+        }
 
         setIsProcessing(true);
         setProcessingLabel('Munshi aap ki aawaz samajh raha hai...');
@@ -128,7 +131,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
       };
 
       mediaRecorderRef.current = recorder;
-      recorder.start();
+      recorder.start(250);
       setIsRecording(true);
     } catch {
       setErrorMsg('Mic permission nahi mili. Neeche text box ya demo buttons use karein.');
