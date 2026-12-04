@@ -422,6 +422,11 @@ def cached_urdu_tts(text: str) -> bytes:
     settings = get_settings()
     from google.genai import types  # type: ignore
 
+    # Convert Roman Urdu to Urdu script so Gemini TTS speaks with authentic Pakistani Urdu pronunciation
+    tts_text = cleaned
+    if not re.search(r"[\u0600-\u06FF]", cleaned):
+        tts_text = convert_brief_script(cleaned, "urdu")
+
     tts_models = [
         settings.GEMINI_TTS_MODEL,
         settings.GEMINI_TTS_FALLBACK_MODEL,
@@ -433,7 +438,7 @@ def cached_urdu_tts(text: str) -> bytes:
         try:
             resp = client.models.generate_content(
                 model=model_name,
-                contents=f"Read this Pakistani shopkeeper Urdu update warmly and clearly:\n{cleaned}",
+                contents=f"Speak warmly and naturally in Pakistani Urdu:\n{tts_text}",
                 config=types.GenerateContentConfig(
                     response_modalities=["AUDIO"],
                     speech_config=types.SpeechConfig(
