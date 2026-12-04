@@ -1,5 +1,12 @@
 # MunshiAI — Autonomous Voice, Receipt & Google Sheets Khata Agent
 
+[![DevFest Pakistan 2026](https://img.shields.io/badge/DevFest%20Pakistan%202026-Agents%20of%20Change-0F6E4F?style=flat-square)](https://github.com/kasaam-ali/Munshi-AI-)
+[![CI](https://github.com/kasaam-ali/Munshi-AI-/actions/workflows/ci.yml/badge.svg)](https://github.com/kasaam-ali/Munshi-AI-/actions/workflows/ci.yml)
+[![Gemini](https://img.shields.io/badge/Gemini-4%20Hydrogen%20%2B%203.8%20TTS-1A73E8?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev/)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20Python%203.11-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20TypeScript-141413?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Google Cloud](https://img.shields.io/badge/Deploy-Cloud%20Run%20%2B%20Firestore%20%2B%20Sheets-4285F4?style=flat-square&logo=googlecloud&logoColor=white)](https://cloud.google.com/run)
+
 > **Zero Chatbox. One voice note or receipt photo replaces a 7-step manual khata workflow for Pakistani karyana shopkeepers — backed by deterministic PKR math, duplicate-TID fraud blocking, and live Google Sheets sync.**
 
 ---
