@@ -1,18 +1,17 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Mic,
   Square,
   Upload,
-  Sparkles,
   FileText,
   Smartphone,
-  ExternalLink,
   ArrowUpRight,
   ArrowDownLeft,
   Banknote,
   Send,
   CheckCircle2,
   AlertCircle,
+  ExternalLink,
 } from 'lucide-react';
 import type { DashboardResponse, PendingEntryProposal } from '../types/api';
 import { apiClient, formatPKR } from '../lib/apiClient';
@@ -26,6 +25,14 @@ interface HomePageProps {
   onRefreshDashboard: () => Promise<void>;
 }
 
+type CaptureMode = 'voice' | 'receipt';
+
+function formatTimer(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export const HomePage: React.FC<HomePageProps> = ({
   dashboard,
   inspectorMode,
@@ -33,8 +40,11 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const { kpis, recent_transactions, sheet_url } = dashboard;
 
+  const [captureMode, setCaptureMode] = useState<CaptureMode>('voice');
+
   // Voice recording state
   const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
@@ -52,6 +62,17 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isRecording) {
+      setRecordingSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setRecordingSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isRecording]);
+
   const clearBanners = () => {
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -66,7 +87,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setErrorMsg('Microphone browser mein supported nahi hai. Neeche text ya demo chip istemal karein.');
+      setErrorMsg('Microphone browser mein supported nahi hai. Neeche text ya demo sample istemal karein.');
       return;
     }
 
@@ -83,7 +104,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const audioBlob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
         if (audioBlob.size === 0) return;
 
         setIsProcessing(true);
@@ -195,74 +218,186 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
   };
 
+  const renderLedgerList = () => (
+    <section
+      aria-label="Recent Transactions"
+      className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden"
+    >
+      <div className="flex items-center justify-between border-b border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
+        <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#141413]">
+          Recent Ledger
+        </h2>
+        <span className="font-mono text-[11px] text-[#6B6860] tabular-nums">
+          {recent_transactions.length} entries
+        </span>
+      </div>
+
+      {recent_transactions.length === 0 ? (
+        <p className="py-10 text-center text-sm text-[#6B6860]">
+          Abhi koi transaction nahi hai.
+        </p>
+      ) : (
+        <div className="divide-y divide-[#E5E2D9]">
+          {recent_transactions.map((tx) => {
+            const isPayment = tx.type === 'PAYMENT';
+            const isCash = tx.type === 'CASH_SALE';
+            return (
+              <div
+                key={tx.tx_id}
+                className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[#FAF9F5]"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                      isPayment
+                        ? 'border-[#0F6E4F]/20 bg-[#E7F5EF] text-[#0F6E4F]'
+                        : isCash
+                          ? 'border-[#E5E2D9] bg-[#FAF9F5] text-[#0F6E4F]'
+                          : 'border-[#B45309]/20 bg-[#FEF7E6] text-[#B45309]'
+                    }`}
+                  >
+                    {isPayment ? (
+                      <ArrowDownLeft strokeWidth={1.75} className="h-4 w-4" />
+                    ) : isCash ? (
+                      <Banknote strokeWidth={1.75} className="h-4 w-4" />
+                    ) : (
+                      <ArrowUpRight strokeWidth={1.75} className="h-4 w-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-sm font-medium text-[#141413]">
+                        {tx.customer_name}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                          isPayment
+                            ? 'bg-[#E7F5EF] text-[#0F6E4F]'
+                            : isCash
+                              ? 'bg-[#FAF9F5] text-[#6B6860] border border-[#E5E2D9]'
+                              : 'bg-[#FEF7E6] text-[#B45309]'
+                        }`}
+                      >
+                        {tx.type}
+                      </span>
+                      {tx.tid && (
+                        <span className="rounded border border-[#E5E2D9] bg-[#FAF9F5] px-1.5 py-0.5 font-mono text-[10px] text-[#6B6860]">
+                          {tx.tid}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[#6B6860] tabular-nums">
+                      {tx.items?.length ? tx.items.join(', ') : tx.payment_method || 'Khata entry'}
+                      {tx.created_at
+                        ? ` · ${new Date(tx.created_at).toLocaleString('en-PK', {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })}`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-right">
+                  <p
+                    className={`text-sm font-semibold tabular-nums ${
+                      isPayment || isCash ? 'text-[#0F6E4F]' : 'text-[#141413]'
+                    }`}
+                  >
+                    {isPayment ? '+' : ''}
+                    {formatPKR(tx.amount_pkr)}
+                  </p>
+                  {typeof tx.balance_after_pkr === 'number' && (
+                    <p className="text-[11px] text-[#6B6860] tabular-nums">
+                      Bal {formatPKR(tx.balance_after_pkr)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <div className="space-y-6">
-      {/* KPI Row (3 Cards) */}
-      <section aria-label="Today's Khata KPIs" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Total Lena Hai (Receivable)
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#141413]">
+            Aaj Ka Khata
+          </h1>
+          <p className="mt-0.5 text-sm text-[#6B6860]">
+            Bol kar ya receipt scan kar ke rozana khata darj karein.
+          </p>
+        </div>
+
+        {sheet_url && (
+          <a
+            href={sheet_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#FAF9F5]"
+          >
+            <span>Open Live Sheet</span>
+            <ExternalLink strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+          </a>
+        )}
+      </div>
+
+      {/* Unified KPI Strip */}
+      <section
+        aria-label="Today's Khata KPIs"
+        className="grid grid-cols-1 divide-y divide-[#E5E2D9] rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:grid-cols-3 md:divide-x md:divide-y-0"
+      >
+        <div className="p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
+              Total Lena Hai
             </span>
             {kpis.overdue_count > 0 && (
-              <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-[#DC2626] border border-red-200">
-                {kpis.overdue_count} Overdue
+              <span className="rounded-md bg-[#FDF2F2] px-2 py-0.5 text-[11px] font-medium text-[#C81E1E] tabular-nums">
+                {kpis.overdue_count} overdue
               </span>
             )}
           </div>
-          <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
+          <p className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-[#141413] tabular-nums">
             {formatPKR(kpis.total_lena_hai_pkr)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#6B6860] tabular-nums">
             Across {kpis.total_customers} active customers
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Aaj Ki Sale
-            </span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#047857] border border-emerald-200">
-              Today
-            </span>
-          </div>
-          <p className="mt-2 text-3xl font-extrabold tracking-tight text-[#047857]">
+        <div className="p-5">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
+            Aaj Ki Sale
+          </span>
+          <p className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-[#0F6E4F] tabular-nums">
             {formatPKR(kpis.aaj_ki_sale_pkr)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#6B6860]">
             Cash + Udhaar total business
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Cash vs Udhaar (Aaj)
-            </span>
-            {sheet_url && (
-              <a
-                href={sheet_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#047857] hover:underline"
-              >
-                <span>Google Sheet</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-          </div>
-          <div className="mt-2 flex items-baseline gap-4">
+        <div className="p-5">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
+            Cash vs Udhaar (Aaj)
+          </span>
+          <div className="mt-2.5 flex items-baseline gap-4">
             <div>
-              <span className="block text-[11px] font-semibold text-slate-400">Cash In</span>
-              <span className="text-xl font-extrabold text-[#047857]">
+              <span className="block text-[11px] text-[#6B6860]">Cash In</span>
+              <span className="text-xl font-semibold tracking-[-0.02em] text-[#0F6E4F] tabular-nums">
                 {formatPKR(kpis.aaj_cash_in_pkr)}
               </span>
             </div>
-            <div className="h-7 w-px bg-slate-200" />
+            <div className="h-7 w-px bg-[#E5E2D9]" />
             <div>
-              <span className="block text-[11px] font-semibold text-slate-400">Udhaar Out</span>
-              <span className="text-xl font-extrabold text-[#D97706]">
+              <span className="block text-[11px] text-[#6B6860]">Udhaar Out</span>
+              <span className="text-xl font-semibold tracking-[-0.02em] text-[#B45309] tabular-nums">
                 {formatPKR(kpis.aaj_udhaar_out_pkr)}
               </span>
             </div>
@@ -274,9 +409,9 @@ export const HomePage: React.FC<HomePageProps> = ({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-[#DC2626]"
+          className="flex items-center gap-2.5 rounded-xl border border-[#C81E1E]/30 bg-[#FDF2F2] px-4 py-3 text-sm font-medium text-[#C81E1E]"
         >
-          <AlertCircle className="h-5 w-5 shrink-0" />
+          <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -284,91 +419,159 @@ export const HomePage: React.FC<HomePageProps> = ({
       {successMsg && (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-[#047857]"
+          className="flex items-center gap-2.5 rounded-xl border border-[#0F6E4F]/30 bg-[#E7F5EF] px-4 py-3 text-sm font-medium text-[#0F6E4F]"
         >
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
+          <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
-      {/* Human Gate Proposal Card */}
-      {proposal && (
-        <ProposalCard
-          proposal={proposal}
-          inspectorMode={inspectorMode}
-          isCommitting={isCommitting}
-          onConfirm={handleConfirmProposal}
-          onDismiss={() => setProposal(null)}
-        />
-      )}
-
-      {/* Action Intake Grid: Voice + Receipt/Parchi */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Left: Giant Emerald Voice Mic */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
-              Bol Kar Khata Likhwayein
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Urdu ya Roman Urdu mein bolein — Munshi khud samajh kar entry tayyar karega.
-            </p>
-          </div>
-
-          <div className="my-6 flex flex-col items-center justify-center">
-            <button
-              type="button"
-              disabled={isProcessing}
-              onClick={handleToggleMic}
-              aria-label={isRecording ? 'Stop Voice Recording' : 'Start Voice Recording'}
-              className={`flex h-24 w-24 items-center justify-center rounded-full text-white shadow-lg transition focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:opacity-60 ${
-                isRecording
-                  ? 'bg-[#DC2626] hover:bg-red-700 animate-pulse'
-                  : 'bg-[#047857] hover:bg-[#065F46] mic-pulse'
-              }`}
+      {/* Capture Studio (Asymmetric 2-Column Workspace) */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left: Capture Surface */}
+        <div className="lg:col-span-6 flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="p-5">
+            {/* Segmented Mode Switch */}
+            <div
+              role="tablist"
+              aria-label="Entry Capture Mode"
+              className="grid grid-cols-2 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-1"
             >
-              {isRecording ? (
-                <Square className="h-9 w-9 fill-current" />
-              ) : (
-                <Mic className="h-10 w-10" />
-              )}
-            </button>
-            <span className="mt-3 text-sm font-bold text-slate-700">
-              {isProcessing
-                ? processingLabel
-                : isRecording
-                  ? 'Sun raha hoon... Stop karne ke liye dabayein'
-                  : 'Mic Dabayein aur Bolein'}
-            </span>
-          </div>
-
-          {/* Quick Text Input + 2 Demo Chips */}
-          <div className="space-y-3">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleVoiceTextSubmit(quickText);
-              }}
-              className="flex gap-2"
-            >
-              <input
-                type="text"
-                value={quickText}
-                onChange={(e) => setQuickText(e.target.value)}
-                placeholder="Ya type karein: Tariq ko 1450 cheeni udhaar..."
-                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#047857] focus:bg-white focus:outline-none"
-              />
               <button
-                type="submit"
-                disabled={isProcessing || !quickText.trim()}
-                aria-label="Send text entry"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-40"
+                type="button"
+                role="tab"
+                aria-selected={captureMode === 'voice'}
+                onClick={() => setCaptureMode('voice')}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  captureMode === 'voice'
+                    ? 'bg-[#FFFFFF] text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                    : 'text-[#6B6860] hover:text-[#141413]'
+                }`}
               >
-                <Send className="h-4 w-4" />
+                Voice Entry
               </button>
-            </form>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={captureMode === 'receipt'}
+                onClick={() => setCaptureMode('receipt')}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  captureMode === 'receipt'
+                    ? 'bg-[#FFFFFF] text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                    : 'text-[#6B6860] hover:text-[#141413]'
+                }`}
+              >
+                Receipt / Parchi
+              </button>
+            </div>
 
-            <div className="flex flex-wrap gap-2">
+            {captureMode === 'voice' ? (
+              <div className="mt-6 space-y-6">
+                <div className="flex flex-col items-center justify-center py-4">
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={handleToggleMic}
+                    aria-label={isRecording ? 'Stop Voice Recording' : 'Start Voice Recording'}
+                    className={`flex h-16 w-16 items-center justify-center rounded-full text-[#FFFFFF] transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F6E4F]/30 focus:ring-offset-2 disabled:opacity-50 ${
+                      isRecording
+                        ? 'bg-[#C81E1E] hover:bg-[#C81E1E]/90 recording-ring'
+                        : 'bg-[#0F6E4F] hover:bg-[#0F6E4F]/90'
+                    }`}
+                  >
+                    {isRecording ? (
+                      <Square strokeWidth={1.75} className="h-6 w-6 fill-current" />
+                    ) : (
+                      <Mic strokeWidth={1.75} className="h-6 w-6" />
+                    )}
+                  </button>
+
+                  {isRecording && (
+                    <span className="mt-3 font-mono text-xs font-medium text-[#C81E1E] tabular-nums">
+                      {formatTimer(recordingSeconds)}
+                    </span>
+                  )}
+
+                  <span className="mt-2.5 text-xs font-medium text-[#6B6860]">
+                    {isProcessing
+                      ? processingLabel
+                      : isRecording
+                        ? 'Sun raha hoon — stop karne ke liye dabayein'
+                        : 'Urdu ya Roman Urdu mein bolein'}
+                  </span>
+                </div>
+
+                {/* Text Fallback Input */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleVoiceTextSubmit(quickText);
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={quickText}
+                    onChange={(e) => setQuickText(e.target.value)}
+                    placeholder="Ya type karein: Tariq ko 1450 cheeni udhaar..."
+                    className="flex-1 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-2 text-sm text-[#141413] placeholder:text-[#6B6860]/70 focus:border-[#0F6E4F] focus:bg-[#FFFFFF] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isProcessing || !quickText.trim()}
+                    aria-label="Send text entry"
+                    className="inline-flex items-center justify-center rounded-lg bg-[#141413] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2927] disabled:opacity-40"
+                  >
+                    <Send strokeWidth={1.75} className="h-4 w-4" />
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="mt-5">
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) void handleFileUpload(file);
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
+                  }}
+                  className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#D6D2C7] bg-[#FAF9F5] px-4 py-10 text-center transition-colors hover:border-[#0F6E4F]"
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleFileUpload(file);
+                      e.target.value = '';
+                    }}
+                  />
+                  <Upload strokeWidth={1.75} className="h-6 w-6 text-[#6B6860]" />
+                  <p className="mt-3 text-sm font-medium text-[#141413]">
+                    {isProcessing ? processingLabel : 'Easypaisa / JazzCash ya Parchi Upload Karein'}
+                  </p>
+                  <p className="mt-1 text-xs text-[#6B6860]">
+                    PNG, JPG, WEBP — Click or drag &amp; drop
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Quiet Quick Demo Samples Footer */}
+          <div className="border-t border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
+              Quick Demo Samples
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
                 disabled={isProcessing}
@@ -377,10 +580,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                     'Tariq Bhai ko 1450 rupay ki Cheeni 1kg aur Cooking Oil 1L udhaar likh do'
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-                <span>Voice: Tariq 1,450 Cheeni + Oil Udhaar</span>
+                <Mic strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+                <span>Tariq 1,450 Udhaar</span>
               </button>
               <button
                 type="button"
@@ -388,69 +591,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() =>
                   void handleVoiceTextSubmit('Cash sale 2200 rupay Atta 10kg aur Doodh Pack')
                 }
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#047857] transition hover:bg-emerald-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Voice: Cash Sale 2,200</span>
+                <Mic strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+                <span>Cash Sale 2,200</span>
               </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Receipt / Parchi Uploader + 2 Sample Scan Buttons */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
-              Easypaisa / JazzCash ya Parchi Scan Karein
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Screenshot ya haath se likhi parchi upload karein — duplicate TID khud pakra jayega.
-            </p>
-          </div>
-
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const file = e.dataTransfer.files?.[0];
-              if (file) void handleFileUpload(file);
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
-            }}
-            className="my-5 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-[#047857] hover:bg-emerald-50/40"
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleFileUpload(file);
-                e.target.value = '';
-              }}
-            />
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#047857] shadow-sm border border-slate-200">
-              <Upload className="h-6 w-6" />
-            </div>
-            <p className="mt-3 text-sm font-bold text-slate-800">
-              Screenshot ya Parchi ki Photo Upload Karein
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              PNG, JPG, WEBP • Click or Drag &amp; Drop
-            </p>
-          </div>
-
-          {/* 2 One-Click Demo Sample Buttons */}
-          <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              1-Click Live Demo Samples
-            </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 disabled={isProcessing}
@@ -461,12 +606,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                     'easypaisa'
                   )
                 }
-                className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-[#047857] transition hover:bg-emerald-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
               >
-                <Smartphone className="h-4 w-4 shrink-0" />
-                <span>Scan Sample Easypaisa Rs. 1,500</span>
+                <Smartphone strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+                <span>Easypaisa Rs. 1,500</span>
               </button>
-
               <button
                 type="button"
                 disabled={isProcessing}
@@ -477,13 +621,28 @@ export const HomePage: React.FC<HomePageProps> = ({
                     'parchi'
                   )
                 }
-                className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
               >
-                <FileText className="h-4 w-4 shrink-0" />
-                <span>Scan Sample Handwritten Parchi</span>
+                <FileText strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+                <span>Handwritten Parchi</span>
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Right: Human Gate or Recent Ledger */}
+        <div className="lg:col-span-6">
+          {proposal ? (
+            <ProposalCard
+              proposal={proposal}
+              inspectorMode={inspectorMode}
+              isCommitting={isCommitting}
+              onConfirm={handleConfirmProposal}
+              onDismiss={() => setProposal(null)}
+            />
+          ) : (
+            renderLedgerList()
+          )}
         </div>
       </section>
 
@@ -501,99 +660,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         />
       )}
 
-      {/* Recent Transactions Feed */}
-      <section aria-label="Recent Transactions" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-extrabold text-slate-900">
-            Haalia Khata Entries (Recent Transactions)
-          </h2>
-          <span className="text-xs font-semibold text-slate-500">
-            Last {recent_transactions.length} entries
-          </span>
-        </div>
-
-        {recent_transactions.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">
-            Abhi koi transaction nahi hai.
-          </p>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {recent_transactions.map((tx) => {
-              const isPayment = tx.type === 'PAYMENT';
-              const isCash = tx.type === 'CASH_SALE';
-              return (
-                <div
-                  key={tx.tx_id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3.5"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                        isPayment
-                          ? 'bg-emerald-50 text-[#047857]'
-                          : isCash
-                            ? 'bg-sky-50 text-sky-700'
-                            : 'bg-amber-50 text-[#D97706]'
-                      }`}
-                    >
-                      {isPayment ? (
-                        <ArrowDownLeft className="h-5 w-5" />
-                      ) : isCash ? (
-                        <Banknote className="h-5 w-5" />
-                      ) : (
-                        <ArrowUpRight className="h-5 w-5" />
-                      )}
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900">
-                          {tx.customer_name}
-                        </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                            isPayment
-                              ? 'bg-emerald-100 text-[#047857]'
-                              : isCash
-                                ? 'bg-sky-100 text-sky-800'
-                                : 'bg-amber-100 text-amber-900'
-                          }`}
-                        >
-                          {tx.type}
-                        </span>
-                        {tx.tid && (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
-                            TID: {tx.tid}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {tx.items?.length ? tx.items.join(', ') : tx.payment_method || 'Khata entry'}
-                        {tx.created_at ? ` • ${new Date(tx.created_at).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <p
-                      className={`text-base font-extrabold ${
-                        isPayment || isCash ? 'text-[#047857]' : 'text-slate-900'
-                      }`}
-                    >
-                      {isPayment ? '+' : ''}
-                      {formatPKR(tx.amount_pkr)}
-                    </p>
-                    {typeof tx.balance_after_pkr === 'number' && (
-                      <p className="text-[11px] text-slate-500">
-                        Bal: {formatPKR(tx.balance_after_pkr)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      {/* Show Recent Ledger below when ProposalCard occupies the right column */}
+      {proposal && renderLedgerList()}
     </div>
   );
 };

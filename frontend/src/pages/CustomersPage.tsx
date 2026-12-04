@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Search,
   MessageCircle,
-  ShieldAlert,
   SlidersHorizontal,
   CheckCircle2,
   AlertCircle,
@@ -39,7 +38,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
     const currentLimit = customer.credit_limit_pkr;
     if (currentLimit <= 0) return;
 
-    // Reduce limit by 20% (rounded to nearest 500) or at least 500 PKR
     const reduced = Math.max(0, Math.round((currentLimit * 0.8) / 500) * 500);
     const newLimit = reduced === currentLimit ? Math.max(0, currentLimit - 1000) : reduced;
 
@@ -64,27 +62,30 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">
-            Customers &amp; Vasooli Khata
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#141413]">
+            Customers &amp; Vasooli
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-0.5 text-sm text-[#6B6860]">
             Credit limits check karein aur 1-tap WhatsApp Vasooli reminder bhejein.
           </p>
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search
+            strokeWidth={1.75}
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6860]"
+          />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Naam ya phone se talaash karein..."
             aria-label="Search customers"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#047857] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] py-2 pl-9 pr-3 text-sm text-[#141413] placeholder:text-[#6B6860]/70 focus:border-[#0F6E4F] focus:outline-none"
           />
         </div>
       </div>
@@ -92,16 +93,16 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
       {toast && (
         <div
           role="status"
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${
+          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
             toast.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-[#047857]'
-              : 'border-red-200 bg-red-50 text-[#DC2626]'
+              ? 'border-[#0F6E4F]/30 bg-[#E7F5EF] text-[#0F6E4F]'
+              : 'border-[#C81E1E]/30 bg-[#FDF2F2] text-[#C81E1E]'
           }`}
         >
           {toast.type === 'ok' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 shrink-0" />
           ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0" />
           )}
           <span>{toast.text}</span>
         </div>
@@ -120,114 +121,248 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
         />
       )}
 
-      {/* Customer Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {filteredCustomers.map((c) => {
-          const isOverdue = c.days_overdue > 0;
-          const hasLimit = c.credit_limit_pkr > 0;
-          const pct = hasLimit ? Math.min(100, Math.round((c.balance_pkr / c.credit_limit_pkr) * 100)) : 0;
-          const overLimit = hasLimit && c.balance_pkr > c.credit_limit_pkr;
-          const nearLimit = hasLimit && !overLimit && pct >= 80;
+      {/* Desktop Ledger Table */}
+      <div className="hidden md:block overflow-hidden rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="border-b border-[#E5E2D9] bg-[#FAF9F5] text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
+              <th className="px-5 py-3">Customer</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Credit Utilization</th>
+              <th className="px-4 py-3 text-right">Udhaar Balance</th>
+              <th className="px-5 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E5E2D9]">
+            {filteredCustomers.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-5 py-10 text-center text-sm text-[#6B6860]">
+                  Koi customer nahi mila.
+                </td>
+              </tr>
+            ) : (
+              filteredCustomers.map((c) => {
+                const isOverdue = c.days_overdue > 0;
+                const hasLimit = c.credit_limit_pkr > 0;
+                const pct = hasLimit
+                  ? Math.min(100, Math.round((c.balance_pkr / c.credit_limit_pkr) * 100))
+                  : 0;
+                const overLimit = hasLimit && c.balance_pkr > c.credit_limit_pkr;
+                const nearLimit = hasLimit && !overLimit && pct >= 80;
 
-          const barColor = overLimit
-            ? 'bg-[#DC2626]'
-            : nearLimit
-              ? 'bg-[#D97706]'
-              : 'bg-[#047857]';
+                const barColor = overLimit
+                  ? 'bg-[#C81E1E]'
+                  : nearLimit
+                    ? 'bg-[#B45309]'
+                    : 'bg-[#0F6E4F]';
 
-          const waUrl =
-            c.whatsapp_vasooli_url ||
-            buildVasooliWhatsAppUrl(c.name, c.phone, c.balance_pkr);
+                const waUrl =
+                  c.whatsapp_vasooli_url ||
+                  buildVasooliWhatsAppUrl(c.name, c.phone, c.balance_pkr);
 
-          return (
-            <article
-              key={c.customer_id}
-              className={`rounded-2xl border bg-white p-5 shadow-sm transition ${
-                overLimit || isOverdue ? 'border-red-200' : 'border-slate-200'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-extrabold text-slate-900">{c.name}</h2>
-                    {isOverdue && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-[#DC2626] border border-red-200">
-                        <ShieldAlert className="h-3 w-3" />
-                        {c.days_overdue} days overdue
+                return (
+                  <tr key={c.customer_id} className="transition-colors hover:bg-[#FAF9F5]">
+                    <td className="px-5 py-3.5">
+                      <p className="text-sm font-medium text-[#141413]">{c.name}</p>
+                      <p className="mt-0.5 font-mono text-xs text-[#6B6860] tabular-nums">
+                        {c.phone}
+                      </p>
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        {isOverdue && (
+                          <span className="rounded-md bg-[#FDF2F2] px-2 py-0.5 text-[11px] font-medium text-[#C81E1E] tabular-nums">
+                            {c.days_overdue}d overdue
+                          </span>
+                        )}
+                        {overLimit && (
+                          <span className="rounded-md bg-[#FEF7E6] px-2 py-0.5 text-[11px] font-medium text-[#B45309]">
+                            Limit breached
+                          </span>
+                        )}
+                        {!isOverdue && !overLimit && (
+                          <span className="rounded-md bg-[#E7F5EF] px-2 py-0.5 text-[11px] font-medium text-[#0F6E4F]">
+                            {c.balance_pkr > 0 ? 'Active' : 'Settled'}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3.5 w-52">
+                      {hasLimit ? (
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] text-[#6B6860] tabular-nums mb-1.5">
+                            <span>{pct}% used</span>
+                            <span>Limit {formatPKR(c.credit_limit_pkr)}</span>
+                          </div>
+                          <div className="h-1 w-full overflow-hidden rounded-full bg-[#EFECE4]">
+                            <div
+                              className={`h-full rounded-full transition-all ${barColor}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[#6B6860]">No limit set</span>
+                      )}
+                    </td>
+
+                    <td className="px-4 py-3.5 text-right">
+                      <span
+                        className={`text-sm font-semibold tabular-nums ${
+                          c.balance_pkr > 0 ? 'text-[#141413]' : 'text-[#0F6E4F]'
+                        }`}
+                      >
+                        {formatPKR(c.balance_pkr)}
                       </span>
-                    )}
-                    {overLimit && (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-[#D97706] border border-amber-200">
-                        Limit Breached
-                      </span>
-                    )}
+                    </td>
+
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center justify-end gap-2">
+                        {c.balance_pkr > 0 && (
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#0F6E4F]/30 bg-[#E7F5EF] px-2.5 py-1.5 text-xs font-medium text-[#0F6E4F] transition-colors hover:bg-[#0F6E4F] hover:text-[#FFFFFF]"
+                          >
+                            <MessageCircle strokeWidth={1.75} className="h-3.5 w-3.5" />
+                            <span>WhatsApp</span>
+                          </a>
+                        )}
+                        {hasLimit && (
+                          <button
+                            type="button"
+                            disabled={updatingId === c.customer_id}
+                            onClick={() => void handleReduceLimit(c)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#FAF9F5] disabled:opacity-50"
+                          >
+                            <SlidersHorizontal strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+                            <span>
+                              {updatingId === c.customer_id ? 'Updating...' : 'Adjust Limit'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile Ledger Rows */}
+      <div className="md:hidden overflow-hidden rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] divide-y divide-[#E5E2D9] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        {filteredCustomers.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-[#6B6860]">
+            Koi customer nahi mila.
+          </p>
+        ) : (
+          filteredCustomers.map((c) => {
+            const isOverdue = c.days_overdue > 0;
+            const hasLimit = c.credit_limit_pkr > 0;
+            const pct = hasLimit
+              ? Math.min(100, Math.round((c.balance_pkr / c.credit_limit_pkr) * 100))
+              : 0;
+            const overLimit = hasLimit && c.balance_pkr > c.credit_limit_pkr;
+            const nearLimit = hasLimit && !overLimit && pct >= 80;
+
+            const barColor = overLimit
+              ? 'bg-[#C81E1E]'
+              : nearLimit
+                ? 'bg-[#B45309]'
+                : 'bg-[#0F6E4F]';
+
+            const waUrl =
+              c.whatsapp_vasooli_url ||
+              buildVasooliWhatsAppUrl(c.name, c.phone, c.balance_pkr);
+
+            return (
+              <article key={c.customer_id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h2 className="text-sm font-semibold text-[#141413]">{c.name}</h2>
+                      {isOverdue && (
+                        <span className="rounded-md bg-[#FDF2F2] px-1.5 py-0.5 text-[10px] font-medium text-[#C81E1E] tabular-nums">
+                          {c.days_overdue}d overdue
+                        </span>
+                      )}
+                      {overLimit && (
+                        <span className="rounded-md bg-[#FEF7E6] px-1.5 py-0.5 text-[10px] font-medium text-[#B45309]">
+                          Limit breached
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 font-mono text-xs text-[#6B6860] tabular-nums">
+                      {c.phone}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-xs font-medium text-slate-500">{c.phone}</p>
-                </div>
 
-                <div className="text-right">
-                  <span className="block text-[11px] font-semibold text-slate-400">
-                    Lena Hai
-                  </span>
-                  <span
-                    className={`text-xl font-extrabold ${
-                      c.balance_pkr > 0 ? 'text-slate-900' : 'text-[#047857]'
-                    }`}
-                  >
-                    {formatPKR(c.balance_pkr)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Credit Limit Progress Bar */}
-              {hasLimit && (
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
-                    <span>Credit Limit Usage</span>
-                    <span>
-                      {formatPKR(c.balance_pkr)} / {formatPKR(c.credit_limit_pkr)} ({pct}%)
+                  <div className="text-right">
+                    <span className="block text-[10px] uppercase tracking-[0.06em] text-[#6B6860]">
+                      Lena Hai
+                    </span>
+                    <span
+                      className={`text-base font-semibold tabular-nums ${
+                        c.balance_pkr > 0 ? 'text-[#141413]' : 'text-[#0F6E4F]'
+                      }`}
+                    >
+                      {formatPKR(c.balance_pkr)}
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full transition-all ${barColor}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
                 </div>
-              )}
-
-              {/* Actions */}
-              <div className="mt-4 flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-100">
-                {c.balance_pkr > 0 && (
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#047857] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#065F46]"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>WhatsApp Vasooli</span>
-                  </a>
-                )}
 
                 {hasLimit && (
-                  <button
-                    type="button"
-                    disabled={updatingId === c.customer_id}
-                    onClick={() => void handleReduceLimit(c)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    <span>
-                      {updatingId === c.customer_id ? 'Updating...' : 'Reduce Limit'}
-                    </span>
-                  </button>
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] text-[#6B6860] tabular-nums mb-1">
+                      <span>Limit Usage</span>
+                      <span>
+                        {formatPKR(c.balance_pkr)} / {formatPKR(c.credit_limit_pkr)} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-[#EFECE4]">
+                      <div
+                        className={`h-full rounded-full transition-all ${barColor}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
                 )}
-              </div>
-            </article>
-          );
-        })}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {c.balance_pkr > 0 && (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#0F6E4F]/30 bg-[#E7F5EF] px-3 py-1.5 text-xs font-medium text-[#0F6E4F]"
+                    >
+                      <MessageCircle strokeWidth={1.75} className="h-3.5 w-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
+                  {hasLimit && (
+                    <button
+                      type="button"
+                      disabled={updatingId === c.customer_id}
+                      onClick={() => void handleReduceLimit(c)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413] disabled:opacity-50"
+                    >
+                      <SlidersHorizontal strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+                      <span>
+                        {updatingId === c.customer_id ? 'Updating...' : 'Adjust Limit'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })
+        )}
       </div>
     </div>
   );

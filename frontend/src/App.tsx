@@ -11,6 +11,7 @@ import { WeeklyRadarPage } from './pages/WeeklyRadarPage';
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [inspectorMode, setInspectorMode] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export const App: React.FC = () => {
   }, [loadDashboard]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen bg-[#F6F5F0] text-[#141413]">
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -42,70 +43,78 @@ export const App: React.FC = () => {
         onToggleInspector={() => setInspectorMode((prev) => !prev)}
         sheetsConnected={dashboard?.sheets_connected ?? false}
         sheetUrl={dashboard?.sheet_url ?? null}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 shadow-sm">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#047857] border-t-transparent" />
-            <p className="mt-4 text-sm font-bold text-slate-700">
-              MunshiAI Khata Load Ho Raha Hai...
-            </p>
-          </div>
-        ) : loadError || !dashboard ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
-            <AlertTriangle className="mx-auto h-10 w-10 text-[#DC2626]" />
-            <h2 className="mt-3 text-lg font-extrabold text-slate-900">
-              Backend Se Rabta Nahi Ho Saka
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {loadError || 'Make sure FastAPI server is running on port 8000.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setIsLoading(true);
-                void loadDashboard();
-              }}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#065F46]"
-            >
-              <RefreshCw className="h-4 w-4" />
-              <span>Retry Connection</span>
-            </button>
-          </div>
-        ) : (
-          <>
-            {activeTab === 'home' && (
-              <HomePage
-                dashboard={dashboard}
-                inspectorMode={inspectorMode}
-                onRefreshDashboard={loadDashboard}
-              />
-            )}
-            {activeTab === 'customers' && (
-              <CustomersPage
-                dashboard={dashboard}
-                inspectorMode={inspectorMode}
-                onRefreshDashboard={loadDashboard}
-              />
-            )}
-            {activeTab === 'closing' && (
-              <ClosingPage
-                dashboard={dashboard}
-                inspectorMode={inspectorMode}
-                onRefreshDashboard={loadDashboard}
-              />
-            )}
-            {activeTab === 'weekly' && (
-              <WeeklyRadarPage
-                dashboard={dashboard}
-                inspectorMode={inspectorMode}
-                onRefreshDashboard={loadDashboard}
-              />
-            )}
-          </>
-        )}
-      </main>
+      <div
+        className={`transition-[padding] duration-200 ${
+          sidebarCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[248px]'
+        }`}
+      >
+        <main className="mx-auto max-w-5xl px-5 py-7 pb-24 lg:px-10 lg:py-9 lg:pb-9">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] py-20 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#0F6E4F] border-t-transparent" />
+              <p className="mt-4 text-sm font-medium text-[#6B6860]">
+                MunshiAI Khata Load Ho Raha Hai...
+              </p>
+            </div>
+          ) : loadError || !dashboard ? (
+            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <AlertTriangle strokeWidth={1.75} className="mx-auto h-8 w-8 text-[#C81E1E]" />
+              <h2 className="mt-3 text-base font-semibold tracking-[-0.02em] text-[#141413]">
+                Backend Se Rabta Nahi Ho Saka
+              </h2>
+              <p className="mt-1 text-sm text-[#6B6860]">
+                {loadError || 'Make sure FastAPI server is running on port 8000.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLoading(true);
+                  void loadDashboard();
+                }}
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#141413] px-4 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2927]"
+              >
+                <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
+                <span>Retry Connection</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'home' && (
+                <HomePage
+                  dashboard={dashboard}
+                  inspectorMode={inspectorMode}
+                  onRefreshDashboard={loadDashboard}
+                />
+              )}
+              {activeTab === 'customers' && (
+                <CustomersPage
+                  dashboard={dashboard}
+                  inspectorMode={inspectorMode}
+                  onRefreshDashboard={loadDashboard}
+                />
+              )}
+              {activeTab === 'closing' && (
+                <ClosingPage
+                  dashboard={dashboard}
+                  inspectorMode={inspectorMode}
+                  onRefreshDashboard={loadDashboard}
+                />
+              )}
+              {activeTab === 'weekly' && (
+                <WeeklyRadarPage
+                  dashboard={dashboard}
+                  inspectorMode={inspectorMode}
+                  onRefreshDashboard={loadDashboard}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
     </div>
   );
 };

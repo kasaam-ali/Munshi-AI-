@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cpu, FileSpreadsheet } from 'lucide-react';
+import { Cpu, FileSpreadsheet, Check } from 'lucide-react';
 
 interface InspectorBannerProps {
   loopType: 'INNER' | 'OUTER';
@@ -15,21 +15,21 @@ export const InspectorBanner: React.FC<InspectorBannerProps> = ({
   sheetsSynced,
 }) => {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5 text-xs text-slate-200 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <span className="inline-flex items-center gap-1.5 font-bold text-emerald-400">
-          <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-          {loopType} LOOP • {title}
+    <div className="rounded-xl border border-[#2A2927] bg-[#141413] p-4 text-xs text-[#E5E2D9]">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium tracking-wide text-[#E7F5EF]">
+          <Cpu strokeWidth={1.75} className="h-3.5 w-3.5 text-[#0F6E4F]" aria-hidden="true" />
+          {loopType} LOOP / {title}
         </span>
         {typeof sheetsSynced === 'boolean' && (
           <span
-            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[11px] ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] ${
               sheetsSynced
-                ? 'bg-emerald-950 text-emerald-300 border border-emerald-700'
-                : 'bg-slate-800 text-slate-300 border border-slate-700'
+                ? 'border-[#0F6E4F]/50 bg-[#0F6E4F]/20 text-[#E7F5EF]'
+                : 'border-[#2A2927] bg-[#2A2927] text-[#E5E2D9]'
             }`}
           >
-            <FileSpreadsheet className="h-3 w-3" aria-hidden="true" />
+            <FileSpreadsheet strokeWidth={1.75} className="h-3 w-3" aria-hidden="true" />
             {sheetsSynced ? 'Google Sheets Synced' : 'Local DB Committed'}
           </span>
         )}
@@ -38,9 +38,10 @@ export const InspectorBanner: React.FC<InspectorBannerProps> = ({
         {checks.map((c, idx) => (
           <span
             key={idx}
-            className="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-200"
+            className="inline-flex items-center gap-1 rounded-md border border-[#2A2927] bg-[#2A2927]/70 px-2 py-0.5 font-mono text-[11px] text-[#FAF9F5]"
           >
-            ✓ {c}
+            <Check strokeWidth={1.75} className="h-3 w-3 text-[#0F6E4F]" aria-hidden="true" />
+            {c}
           </span>
         ))}
       </div>

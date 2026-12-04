@@ -4,33 +4,34 @@
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #F8FAFC;
-    color: #0F172A;
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: #F6F5F0;
+    color: #141413;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 }
 
 .urdu-text {
-  font-family: 'Noto Nastaliq Urdu', serif;
+  font-family: 'Noto Naskh Arabic', serif;
   direction: rtl;
-  line-height: 2.1;
+  line-height: 1.85;
 }
 
 @keyframes pulse-ring {
   0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.45);
+    transform: scale(0.98);
+    box-shadow: 0 0 0 0 rgba(200, 30, 30, 0.32);
   }
   70% {
     transform: scale(1);
-    box-shadow: 0 0 0 18px rgba(4, 120, 87, 0);
+    box-shadow: 0 0 0 12px rgba(200, 30, 30, 0);
   }
   100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(4, 120, 87, 0);
+    transform: scale(0.98);
+    box-shadow: 0 0 0 0 rgba(200, 30, 30, 0);
   }
 }
 
-.mic-pulse {
-  animation: pulse-ring 1.8s infinite;
+.recording-ring {
+  animation: pulse-ring 1.6s infinite;
 }
