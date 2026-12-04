@@ -311,7 +311,7 @@ def generate_daily_closing_brief(closing_data: dict) -> str:
         f"New Udhaar: Rs. {udhaar:,}, Overdue/Breached Customers: {overdue_count}. "
         "Do not invent any other numbers."
     )
-    for model_name in settings.model_chain:
+    for model_name in _fast_model_chain():
         try:
             resp = client.models.generate_content(model=model_name, contents=prompt)
             if resp.text and resp.text.strip():
@@ -346,7 +346,7 @@ def generate_weekly_pulse_brief(weekly_data: dict) -> str:
         f"7-day Sale: Rs. {sale:,}, Cash/Digital Recovered: Rs. {cash:,}, Recovery Rate: {rate}%, "
         f"Fast-moving items to restock: {top_items}."
     )
-    for model_name in settings.model_chain:
+    for model_name in _fast_model_chain():
         try:
             resp = client.models.generate_content(model=model_name, contents=prompt)
             if resp.text and resp.text.strip():
@@ -388,14 +388,72 @@ def cached_urdu_tts(text: str) -> bytes:
     if not cleaned:
         return _fallback_silent_wav()
 
+
+@lru_cache(maxsize=64)
+def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
+    """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
+    cleaned = text.strip()
+    if not cleaned:
+        return cleaned
+    client = _get_genai_client()
+    if client is None:
+        return cleaned
+    direction = (
+        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
+        if target_script == "urdu"
+        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
+    )
+    for model_name in _fast_model_chain():
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=f"{direction}\n\n{cleaned}",
+            )
+            if resp.text and resp.text.strip():
+                return resp.text.strip()
+        except Exception as exc:
+            logger.warning("Script conversion model %s failed: %s", model_name, exc)
+    return cleaned
+
     client = _get_genai_client()
     if client is None:
         return _fallback_silent_wav()
 
+
+@lru_cache(maxsize=64)
+def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
+    """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
+    cleaned = text.strip()
+    if not cleaned:
+        return cleaned
+    client = _get_genai_client()
+    if client is None:
+        return cleaned
+    direction = (
+        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
+        if target_script == "urdu"
+        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
+    )
+    for model_name in _fast_model_chain():
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=f"{direction}\n\n{cleaned}",
+            )
+            if resp.text and resp.text.strip():
+                return resp.text.strip()
+        except Exception as exc:
+            logger.warning("Script conversion model %s failed: %s", model_name, exc)
+    return cleaned
+
     settings = get_settings()
     from google.genai import types  # type: ignore
 
-    tts_models = [settings.GEMINI_TTS_MODEL, settings.GEMINI_TTS_FALLBACK_MODEL]
+    tts_models = [
+        settings.GEMINI_TTS_MODEL,
+        settings.GEMINI_TTS_FALLBACK_MODEL,
+        "gemini-2.5-flash-preview-tts",
+    ]
     for model_name in tts_models:
         if not model_name:
             continue
@@ -408,7 +466,7 @@ def cached_urdu_tts(text: str) -> bytes:
                     speech_config=types.SpeechConfig(
                         voice_config=types.VoiceConfig(
                             prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                                voice_name="Aoede"
+                                voice_name="Kore"
                             )
                         )
                     ),
@@ -428,3 +486,30 @@ def cached_urdu_tts(text: str) -> bytes:
             logger.warning("TTS model %s failed: %s", model_name, exc)
 
     return _fallback_silent_wav()
+
+
+@lru_cache(maxsize=64)
+def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
+    """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
+    cleaned = text.strip()
+    if not cleaned:
+        return cleaned
+    client = _get_genai_client()
+    if client is None:
+        return cleaned
+    direction = (
+        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
+        if target_script == "urdu"
+        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
+    )
+    for model_name in _fast_model_chain():
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=f"{direction}\n\n{cleaned}",
+            )
+            if resp.text and resp.text.strip():
+                return resp.text.strip()
+        except Exception as exc:
+            logger.warning("Script conversion model %s failed: %s", model_name, exc)
+    return cleaned

@@ -62,8 +62,9 @@ export async function speakUrdu(text: string, callbacks?: SpeakCallbacks): Promi
         throw new Error(`TTS HTTP ${resp.status}`);
       }
       const blob = await resp.blob();
-      if (blob.size < 100) {
-        throw new Error('Empty TTS audio');
+      // Backend returns a 12,844-byte 0.4s silent WAV if all TTS models fail; fall back to browser speech
+      if (blob.size <= 13500) {
+        throw new Error('Silent fallback WAV received');
       }
       objectUrl = URL.createObjectURL(blob);
       ttsBlobUrlCache.set(clean, objectUrl);

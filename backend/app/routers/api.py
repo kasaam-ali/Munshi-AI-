@@ -9,6 +9,7 @@ from fastapi.responses import Response
 
 from app.agents.gemini_intake import (
     cached_urdu_tts,
+    convert_brief_script,
     extract_from_receipt,
     extract_from_voice,
     generate_daily_closing_brief,
@@ -60,6 +61,15 @@ def health() -> HealthResponse:
 def tts(text: str = Query(..., min_length=1)) -> Response:
     wav_bytes = cached_urdu_tts(text)
     return Response(content=wav_bytes, media_type="audio/wav")
+
+
+@router.get("/translate-brief")
+def translate_brief(
+    text: str = Query(..., min_length=1),
+    target: str = Query("urdu", pattern="^(urdu|roman)$"),
+) -> dict:
+    converted = convert_brief_script(text, target)  # type: ignore[arg-type]
+    return {"text": converted, "target": target}
 
 
 @router.get("/dashboard", response_model=DashboardResponse)
