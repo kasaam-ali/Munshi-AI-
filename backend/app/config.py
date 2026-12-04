@@ -40,19 +40,26 @@ class Settings:
         ).strip()
 
         self.GOOGLE_SHEET_ID: str = os.getenv("GOOGLE_SHEET_ID", "").strip()
-        creds_path = os.getenv("GOOGLE_SHEETS_CREDS_PATH", "service_account.json").strip()
-        if creds_path and not os.path.isabs(creds_path):
-            # Resolve relative to project root if exists there, else backend dir
-            root_candidate = PROJECT_ROOT / creds_path
-            backend_candidate = BASE_DIR / creds_path
-            if root_candidate.exists():
-                creds_path = str(root_candidate)
-            else:
-                creds_path = str(backend_candidate)
-        self.GOOGLE_SHEETS_CREDS_PATH: str = creds_path
-        self.GOOGLE_SHEETS_CREDS_JSON: str = os.getenv(
-            "GOOGLE_SHEETS_CREDS_JSON", ""
-        ).strip()
+        raw_creds_path = os.getenv("GOOGLE_SHEETS_CREDS_PATH", "service_account.json").strip()
+        raw_creds_json = os.getenv("GOOGLE_SHEETS_CREDS_JSON", "").strip()
+
+        if raw_creds_path.lstrip().startswith("{"):
+            if not raw_creds_json:
+                raw_creds_json = raw_creds_path
+            raw_creds_path = ""
+        elif raw_creds_path and not os.path.isabs(raw_creds_path):
+            root_candidate = PROJECT_ROOT / raw_creds_path
+            backend_candidate = BASE_DIR / raw_creds_path
+            try:
+                if root_candidate.exists():
+                    raw_creds_path = str(root_candidate)
+                else:
+                    raw_creds_path = str(backend_candidate)
+            except OSError:
+                raw_creds_path = ""
+
+        self.GOOGLE_SHEETS_CREDS_PATH: str = raw_creds_path
+        self.GOOGLE_SHEETS_CREDS_JSON: str = raw_creds_json
 
         self.LOCAL_DB_PATH: Path = BASE_DIR / "data" / "local_db.json"
         self.FRONTEND_DIST_DIR: Path = PROJECT_ROOT / "frontend" / "dist"

@@ -70,16 +70,19 @@ class GoogleSheetsSync:
         self._connect()
 
     def _resolve_creds_file(self) -> Optional[Path]:
-        if not self._creds_path:
+        if not self._creds_path or self._creds_path.lstrip().startswith("{"):
             return None
-        raw = Path(self._creds_path)
-        if raw.is_absolute():
-            return raw if raw.exists() else None
-        backend_dir = Path(__file__).resolve().parents[2]
-        repo_dir = backend_dir.parent
-        for candidate in (raw, backend_dir / raw, repo_dir / raw):
-            if candidate.exists():
-                return candidate
+        try:
+            raw = Path(self._creds_path)
+            if raw.is_absolute():
+                return raw if raw.exists() else None
+            backend_dir = Path(__file__).resolve().parents[2]
+            repo_dir = backend_dir.parent
+            for candidate in (raw, backend_dir / raw, repo_dir / raw):
+                if candidate.exists():
+                    return candidate
+        except OSError:
+            return None
         return None
 
     def _connect(self) -> None:
