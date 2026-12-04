@@ -12,6 +12,8 @@ export interface Translations {
   retryConnection: string;
 
   // Navigation
+  navEntry: string;
+  navEntryMobile: string;
   navHome: string;
   navHomeMobile: string;
   navCustomers: string;
@@ -28,6 +30,32 @@ export interface Translations {
   localShort: string;
   judgeInspector: string;
   judgeShort: string;
+  splashSyncing: string;
+
+  // Transaction Type Human Badges
+  badgeCashSale: string;
+  badgeVasooli: string;
+  badgeUdhaar: string;
+
+  // Entry & Home extras
+  entryTitle: string;
+  entrySubtitle: string;
+  khataDekhein: string;
+  newEntryCta: string;
+  salesPlusVasooli: string;
+  moreCount: (count: number) => string;
+  batchEntriesNotice: (count: number) => string;
+  audioPreparing: string;
+  limitBtnShort: string;
+
+  // Notifications
+  alertsScheduleTitle: string;
+  markReadBtn: string;
+  filterAll: string;
+  filterStock: string;
+  filterClosing: string;
+  filterVasooli: string;
+  noCategoryAlerts: string;
 
   // Home Page
   homeTitle: string;
@@ -185,14 +213,16 @@ const ROMAN_TRANSLATIONS: Translations = {
   backendErrorHint: 'Make sure FastAPI server is running on port 8000.',
   retryConnection: 'Retry Connection',
 
-  navHome: 'Aaj Ka Khata',
+  navEntry: 'Bol Kar',
+  navEntryMobile: 'Bol Kar',
+  navHome: 'Khata',
   navHomeMobile: 'Khata',
-  navCustomers: 'Customers & Vasooli',
+  navCustomers: 'Vasooli',
   navCustomersMobile: 'Vasooli',
-  navClosing: 'Raat Ka Hisaab',
-  navClosingMobile: 'Closing',
-  navWeekly: 'Hafta & Stock',
-  navWeeklyMobile: 'Radar',
+  navClosing: 'Raat',
+  navClosingMobile: 'Raat',
+  navWeekly: 'Stock',
+  navWeeklyMobile: 'Stock',
   liveSheet: 'Live Sheet',
   sheetShort: 'Sheet',
   sheetSynced: 'Sheet Synced',
@@ -201,6 +231,30 @@ const ROMAN_TRANSLATIONS: Translations = {
   localShort: 'Local',
   judgeInspector: 'Judge Inspector',
   judgeShort: 'Judge',
+  splashSyncing: 'Syncing Khata, Google Sheets & Stock Radar...',
+
+  badgeCashSale: 'Cash Sale',
+  badgeVasooli: 'Vasooli',
+  badgeUdhaar: 'Udhaar',
+
+  entryTitle: 'Bol Kar / Receipt Entry',
+  entrySubtitle: 'Urdu voice ya Easypaisa/parchi scan se nayi khata entry darj karein.',
+  khataDekhein: 'Khata Dekhein',
+  newEntryCta: 'New Entry',
+  salesPlusVasooli: 'Sales + Vasooli',
+  moreCount: (count) => `+${count} more`,
+  batchEntriesNotice: (count) =>
+    `${count} entries aik sath detect hui hain — har aik ko verify karke confirm karein:`,
+  audioPreparing: 'Audio Tayyar Ho Raha Hai...',
+  limitBtnShort: 'Limit',
+
+  alertsScheduleTitle: 'Munshi Alerts & Schedule',
+  markReadBtn: 'Mark read',
+  filterAll: 'All',
+  filterStock: 'Stock',
+  filterClosing: '10 PM',
+  filterVasooli: 'Vasooli',
+  noCategoryAlerts: 'Is category mein koi alert nahi hai.',
 
   homeTitle: 'Aaj Ka Khata',
   homeSubtitle: 'Bol kar ya receipt scan kar ke rozana khata darj karein.',
@@ -358,13 +412,15 @@ const URDU_TRANSLATIONS: Translations = {
   backendErrorHint: 'براہ کرم یقینی بنائیں کہ FastAPI سرور پورٹ 8000 پر چل رہا ہے۔',
   retryConnection: 'دوبارہ کوشش کریں',
 
-  navHome: 'آج کا کھاتہ',
+  navEntry: 'اندراج',
+  navEntryMobile: 'اندراج',
+  navHome: 'کھاتہ',
   navHomeMobile: 'کھاتہ',
-  navCustomers: 'گاہک اور وصولی',
-  navCustomersMobile: 'وصولی',
-  navClosing: 'رات کا حساب',
-  navClosingMobile: 'حساب',
-  navWeekly: 'ہفتہ اور اسٹاک',
+  navCustomers: 'گاہک',
+  navCustomersMobile: 'گاہک',
+  navClosing: 'رات',
+  navClosingMobile: 'رات',
+  navWeekly: 'اسٹاک',
   navWeeklyMobile: 'اسٹاک',
   liveSheet: 'لائیو شیٹ',
   sheetShort: 'شیٹ',
@@ -374,6 +430,30 @@ const URDU_TRANSLATIONS: Translations = {
   localShort: 'لوکل',
   judgeInspector: 'جج انسپکٹر',
   judgeShort: 'جج',
+  splashSyncing: 'کھاتہ، گوگل شیٹس اور اسٹاک ریڈار سنک ہو رہا ہے...',
+
+  badgeCashSale: 'نقد سیل',
+  badgeVasooli: 'وصولی',
+  badgeUdhaar: 'ادھار',
+
+  entryTitle: 'بول کر یا رسید اندراج',
+  entrySubtitle: 'اردو آواز یا ایزی پیسہ/پرچی اسکین سے نئی کھاتہ انٹری درج کریں۔',
+  khataDekhein: 'کھاتہ دیکھیں',
+  newEntryCta: 'نیا اندراج',
+  salesPlusVasooli: 'نقد سیل + وصولی',
+  moreCount: (count) => `+${count} مزید`,
+  batchEntriesNotice: (count) =>
+    `${count} اندراجات ایک ساتھ ملے ہیں — ہر ایک کی تصدیق کر کے محفوظ کریں:`,
+  audioPreparing: 'آڈیو تیار ہو رہا ہے...',
+  limitBtnShort: 'حد',
+
+  alertsScheduleTitle: 'منشی الرٹس اور شیڈول',
+  markReadBtn: 'سب پڑھا گیا',
+  filterAll: 'سب',
+  filterStock: 'اسٹاک',
+  filterClosing: 'رات 10',
+  filterVasooli: 'وصولی',
+  noCategoryAlerts: 'اس زمرے میں کوئی الرٹ نہیں ہے۔',
 
   homeTitle: 'آج کا کھاتہ',
   homeSubtitle: 'بول کر یا رسید اسکین کر کے روزانہ کھاتہ درج کریں۔',

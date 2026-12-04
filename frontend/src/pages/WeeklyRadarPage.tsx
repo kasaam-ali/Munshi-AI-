@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   TrendingUp,
   Play,
@@ -8,9 +9,11 @@ import {
   Users,
 } from 'lucide-react';
 import type { DashboardResponse, WeeklyPulseReport } from '../types/api';
-import { apiClient, buildVasooliWhatsAppUrl, formatPKR } from '../lib/apiClient';
+import { apiClient, buildVasooliWhatsAppUrl } from '../lib/apiClient';
+import { useLanguage } from '../lib/i18n';
 import { AudioBriefPlayer } from '../components/AudioBriefPlayer';
 import { InspectorBanner } from '../components/InspectorBanner';
+import { CurrencyAmount } from '../components/CurrencyAmount';
 
 interface WeeklyRadarPageProps {
   dashboard: DashboardResponse;
@@ -23,6 +26,7 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
   inspectorMode,
   onRefreshDashboard,
 }) => {
+  const { t, isUrdu } = useLanguage();
   const [pulse, setPulse] = useState<WeeklyPulseReport | null>(
     dashboard.latest_weekly_pulse
   );
@@ -58,11 +62,15 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#141413]">
-            Hafta &amp; Stock Radar
+          <h1
+            className={`text-2xl font-bold tracking-[-0.025em] text-[#0A1E3F] ${
+              isUrdu ? 'urdu-text' : ''
+            }`}
+          >
+            {t.weeklyTitle}
           </h1>
-          <p className="mt-0.5 text-sm text-[#6B6860]">
-            7-day cash recovery rate aur tez bikne wale items ki restock alerts.
+          <p className={`mt-0.5 text-sm text-[#4E607A] ${isUrdu ? 'urdu-text' : ''}`}>
+            {t.weeklySubtitle}
           </p>
         </div>
 
@@ -70,17 +78,17 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
           type="button"
           disabled={isRunning}
           onClick={() => void handleRunWeekly()}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-4 py-2.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2927] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#0A1E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#163668] disabled:opacity-60"
         >
           {isRunning ? (
             <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#FFFFFF] border-t-transparent" />
-              <span>Audit Chal Raha Hai...</span>
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span>{t.weeklyRunningBtn}</span>
             </>
           ) : (
             <>
-              <Play strokeWidth={1.75} className="h-3.5 w-3.5 fill-current" />
-              <span>Run Weekly &amp; Stock Audit</span>
+              <Play strokeWidth={1.75} className="h-3.5 w-3.5 fill-current text-[#10D475]" />
+              <span>{t.runWeeklyBtn}</span>
             </>
           )}
         </button>
@@ -89,7 +97,7 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[#C81E1E]/30 bg-[#FDF2F2] px-4 py-3 text-sm font-medium text-[#C81E1E]"
+          className="flex items-center gap-2 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm font-medium text-[#DC2626]"
         >
           <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
@@ -97,67 +105,102 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
       )}
 
       {!activePulse ? (
-        <div className="rounded-xl border border-dashed border-[#D6D2C7] bg-[#FFFFFF] p-10 text-center">
-          <Package strokeWidth={1.75} className="mx-auto h-8 w-8 text-[#6B6860]" />
-          <h2 className="mt-3 text-sm font-semibold text-[#141413]">
-            Weekly &amp; Stock Radar abhi run nahi hua
+        <div className="rounded-2xl border border-dashed border-[#0A1E3F]/15 bg-white p-10 text-center">
+          <Package strokeWidth={1.75} className="mx-auto h-8 w-8 text-[#7E8FA6]" />
+          <h2 className="mt-3 text-sm font-semibold text-[#0A1E3F]">
+            {t.weeklyEmptyTitle}
           </h2>
-          <p className="mt-1 text-xs text-[#6B6860]">
-            Upar &ldquo;Run Weekly &amp; Stock Audit&rdquo; button dabayein.
+          <p className="mt-1 text-xs text-[#4E607A]">
+            {t.weeklyEmptyHint}
           </p>
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Urdu Weekly Brief at TOP */}
+          {/* Deep Navy Urdu Weekly Brief at TOP */}
           <AudioBriefPlayer
             text={activePulse.urdu_weekly_brief}
-            buttonLabel="Haftay Ka Brief Sunein"
-            title="Weekly Urdu Munshi Summary"
+            buttonLabel={t.weeklyAudioBtn}
+            title={t.weeklyAudioTitle}
           />
 
-          {/* 4 Separate 7-Day Executive Summary Cards */}
+          {/* 4 Separate Smooth Framer Motion 7-Day Metric Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-                7-Day Sales
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: 0 }}
+              whileHover={{ y: -2 }}
+              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                {t.sales7d}
               </span>
-              <p className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
-                {formatPKR(activePulse.total_sale_7d_pkr)}
-              </p>
-              <span className="text-[11px] text-[#6B6860] tabular-nums">
+              <div className="mt-1.5">
+                <CurrencyAmount
+                  amount={activePulse.total_sale_7d_pkr}
+                  className="text-xl font-bold text-[#1E293B]"
+                />
+              </div>
+              <span className="mt-1 block text-[11px] text-[#7E8FA6] tabular-nums">
                 {activePulse.period_label}
               </span>
-            </div>
-            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-                Cash In (7d)
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: 0.05 }}
+              whileHover={{ y: -2 }}
+              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                {t.cashIn7d}
               </span>
-              <p className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-[#0F6E4F] tabular-nums">
-                {formatPKR(activePulse.total_cash_in_7d_pkr)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-                Udhaar Out (7d)
+              <div className="mt-1.5">
+                <CurrencyAmount
+                  amount={activePulse.total_cash_in_7d_pkr}
+                  className="text-xl font-bold text-[#009B52]"
+                  rsClassName="text-[#009B52]/70"
+                />
+              </div>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: 0.1 }}
+              whileHover={{ y: -2 }}
+              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                {t.udhaarOut7d}
               </span>
-              <p className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-[#B45309] tabular-nums">
-                {formatPKR(activePulse.total_udhaar_7d_pkr)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-                Recovery Rate
+              <div className="mt-1.5">
+                <CurrencyAmount
+                  amount={activePulse.total_udhaar_7d_pkr}
+                  className="text-xl font-bold text-[#D97706]"
+                  rsClassName="text-[#D97706]/70"
+                />
+              </div>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: 0.15 }}
+              whileHover={{ y: -2 }}
+              className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                {t.recoveryRate}
               </span>
-              <p className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-[#0F6E4F] tabular-nums">
+              <p className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-[#009B52] tabular-nums">
                 {Math.round(activePulse.recovery_rate_pct)}%
               </p>
-            </div>
+            </motion.div>
           </div>
 
           {inspectorMode && (
             <InspectorBanner
               loopType="OUTER"
-              title="Weekly Pulse & Deterministic Item Velocity Detector"
+              title={t.weeklyLoopTitle}
               checks={[
                 `Report: ${activePulse.report_id}`,
                 `7d Recovery: ${Math.round(activePulse.recovery_rate_pct)}%`,
@@ -170,38 +213,44 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
           {/* Restock Radar Grid */}
           <section aria-label="Fast-Moving Restock Alerts" className="space-y-3">
             <div className="flex items-center gap-2">
-              <TrendingUp strokeWidth={1.75} className="h-4 w-4 text-[#B45309]" />
-              <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#141413]">
-                Restock Radar
+              <TrendingUp strokeWidth={1.75} className="h-4 w-4 text-[#D97706]" />
+              <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F]">
+                {t.restockRadarTitle}
               </h2>
             </div>
 
             {activePulse.restock_alerts.length === 0 ? (
-              <p className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-6 text-sm text-[#6B6860]">
-                Koi urgent restock alert nahi hai.
+              <p className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-6 text-sm text-[#4E607A]">
+                {t.noRestockAlerts}
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {activePulse.restock_alerts.map((alert, idx) => {
                   const isHigh =
                     alert.urgency?.toUpperCase() === 'HIGH' ||
-                    alert.urgency?.toUpperCase() === 'CRITICAL';
+                    alert.urgency?.toUpperCase() === 'CRITICAL' ||
+                    alert.urgency?.toUpperCase() === 'RESTOCK_URGENT';
                   const hasArabicScript = /[\u0600-\u06FF]/.test(alert.urdu_advice || '');
+                  const demandBarPct = Math.min(
+                    100,
+                    Math.max(25, Math.round(alert.spike_pct / 2))
+                  );
+
                   return (
                     <article
                       key={`${alert.item_name}-${idx}`}
-                      className="flex flex-col justify-between rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                      className="flex flex-col justify-between rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-[#141413]">
+                          <h3 className="text-sm font-bold text-[#0A1E3F]">
                             {alert.item_name}
                           </h3>
                           <span
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                               isHigh
-                                ? 'bg-[#FDF2F2] text-[#C81E1E]'
-                                : 'bg-[#FEF7E6] text-[#B45309]'
+                                ? 'border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]'
+                                : 'border border-[#FDE68A] bg-[#FFF9EB] text-[#D97706]'
                             }`}
                           >
                             {alert.urgency}
@@ -209,19 +258,30 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
                         </div>
 
                         <div className="mt-2.5">
-                          <span className="inline-flex items-center gap-1 rounded-md border border-[#E5E2D9] bg-[#FAF9F5] px-2 py-1 font-mono text-[11px] text-[#141413] tabular-nums">
-                            {alert.total_units_7d}x sold · +{Math.round(alert.spike_pct)}%
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-[#0A1E3F]/10 bg-[#F4F7FB] px-2.5 py-1 font-mono text-[11px] font-medium text-[#0A1E3F] tabular-nums">
+                            {t.sold7dLabel(alert.total_units_7d, Math.round(alert.spike_pct))}
                           </span>
                         </div>
 
-                        <p className="mt-2.5 text-xs text-[#6B6860] tabular-nums">
-                          Last 48h: <strong className="text-[#141413]">{alert.last_48h_units}</strong> units (Prior{' '}
-                          {alert.prior_5d_daily_avg.toFixed(1)}/day)
+                        {/* Thin Demand Bar */}
+                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#F4F7FB]">
+                          <div
+                            className={`h-full rounded-full ${
+                              isHigh ? 'bg-[#DC2626]' : 'bg-[#D97706]'
+                            }`}
+                            style={{ width: `${demandBarPct}%` }}
+                          />
+                        </div>
+
+                        <p className="mt-2.5 text-xs text-[#4E607A] tabular-nums">
+                          {t.last48hLabel}{' '}
+                          <strong className="text-[#0A1E3F]">{alert.last_48h_units}</strong>{' '}
+                          {t.unitsWord} {t.priorDailyAvg(alert.prior_5d_daily_avg.toFixed(1))}
                         </p>
 
-                        <div className="mt-3 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-2 text-xs text-[#6B6860] tabular-nums">
-                          Order:{' '}
-                          <span className="font-semibold text-[#0F6E4F]">
+                        <div className="mt-3 rounded-xl border border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-3 py-2 text-xs text-[#4E607A] tabular-nums">
+                          {t.orderLabel}{' '}
+                          <span className="font-semibold text-[#009B52]">
                             {alert.recommended_order_qty}
                           </span>
                         </div>
@@ -229,7 +289,7 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
                         {alert.urdu_advice && (
                           <p
                             dir={hasArabicScript ? 'rtl' : 'ltr'}
-                            className={`mt-3 text-xs text-[#141413] ${
+                            className={`mt-3 text-xs text-[#0A1E3F] ${
                               hasArabicScript ? 'urdu-text' : 'leading-relaxed'
                             }`}
                           >
@@ -242,10 +302,10 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
                         href={alert.whatsapp_supplier_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#141413] transition-colors hover:bg-[#FAF9F5]"
+                        className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-[#BCEAD5] bg-white px-3.5 py-2 text-xs font-semibold text-[#009B52] transition-colors hover:bg-[#E8F7F0]"
                       >
-                        <MessageCircle strokeWidth={1.75} className="h-3.5 w-3.5 text-[#0F6E4F]" />
-                        <span>Order on WhatsApp</span>
+                        <MessageCircle strokeWidth={1.75} className="h-3.5 w-3.5" />
+                        <span>{t.orderOnWhatsapp}</span>
                       </a>
                     </article>
                   );
@@ -256,14 +316,14 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
 
           {/* Top Debtors */}
           {activePulse.top_debtors && activePulse.top_debtors.length > 0 && (
-            <section className="overflow-hidden rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              <div className="flex items-center gap-2 border-b border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
-                <Users strokeWidth={1.75} className="h-4 w-4 text-[#C81E1E]" />
-                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#141413]">
-                  Top Debtors (Vasooli Priority)
+            <section className="overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+              <div className="flex items-center gap-2 border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-6 py-4">
+                <Users strokeWidth={1.75} className="h-4 w-4 text-[#DC2626]" />
+                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F]">
+                  {t.topDebtorsTitle}
                 </h2>
               </div>
-              <div className="divide-y divide-[#E5E2D9]">
+              <div className="divide-y divide-[#0A1E3F]/[0.07]">
                 {activePulse.top_debtors.map((d) => {
                   const waUrl =
                     d.whatsapp_vasooli_url ||
@@ -271,26 +331,29 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
                   return (
                     <div
                       key={d.customer_id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+                      className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 hover:bg-[#F8FAFC]"
                     >
                       <div>
-                        <p className="text-sm font-medium text-[#141413]">{d.name}</p>
-                        <p className="text-xs text-[#C81E1E] tabular-nums">
-                          {d.days_overdue > 0 ? `${d.days_overdue} days overdue` : 'Active balance'}
+                        <p className="text-sm font-semibold text-[#0A1E3F]">{d.name}</p>
+                        <p className="text-xs text-[#DC2626] tabular-nums">
+                          {d.days_overdue > 0
+                            ? t.daysOverdueText(d.days_overdue)
+                            : t.activeBalanceText}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold text-[#141413] tabular-nums">
-                          {formatPKR(d.balance_pkr)}
-                        </span>
+                        <CurrencyAmount
+                          amount={d.balance_pkr}
+                          className="text-sm font-bold text-[#0A1E3F]"
+                        />
                         <a
                           href={waUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#0F6E4F]/30 bg-[#E7F5EF] px-2.5 py-1.5 text-xs font-medium text-[#0F6E4F] transition-colors hover:bg-[#0F6E4F] hover:text-[#FFFFFF]"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#BCEAD5] bg-[#E8F7F0] px-2.5 py-1.5 text-xs font-semibold text-[#009B52] transition-colors hover:bg-[#009B52] hover:text-white"
                         >
                           <MessageCircle strokeWidth={1.75} className="h-3.5 w-3.5" />
-                          <span>Vasooli</span>
+                          <span>{t.vasooliBtn}</span>
                         </a>
                       </div>
                     </div>

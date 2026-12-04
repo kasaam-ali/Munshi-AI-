@@ -11,6 +11,8 @@ import {
 import type { PendingEntryProposal, TransactionType } from '../types/api';
 import { formatPKR } from '../lib/apiClient';
 import { speakUrdu } from '../lib/speech';
+import { useLanguage } from '../lib/i18n';
+import { CurrencyAmount } from './CurrencyAmount';
 
 export interface ProposalConfirmEdits {
   overrideLimit: boolean;
@@ -34,6 +36,7 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
   onConfirm,
   onDismiss,
 }) => {
+  const { t, isUrdu } = useLanguage();
   const [overrideLimit, setOverrideLimit] = useState(false);
   const [editedCustomer, setEditedCustomer] = useState(proposal.customer_name);
   const [editedAmount, setEditedAmount] = useState<string>(
@@ -63,35 +66,39 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
   return (
     <section
       aria-label="Human Gate Entry Review"
-      className={`rounded-xl border bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden ${
+      className={`overflow-hidden rounded-2xl border bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)] ${
         isDuplicateBlocked
-          ? 'border-[#C81E1E]'
+          ? 'border-[#FECACA]'
           : needsOverride
-            ? 'border-[#B45309]'
-            : 'border-[#E5E2D9]'
+            ? 'border-[#FDE68A]'
+            : 'border-[#0A1E3F]/[0.08]'
       }`}
     >
-      {/* Slip Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
+      {/* Receipt Slip Header */}
+      <div className="flex items-start justify-between gap-3 border-b border-dashed border-[#0A1E3F]/15 bg-[#F8FAFC] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
             <span
               className={`h-2 w-2 rounded-full ${
                 isDuplicateBlocked
-                  ? 'bg-[#C81E1E]'
+                  ? 'bg-[#DC2626]'
                   : needsOverride
-                    ? 'bg-[#B45309]'
-                    : 'bg-[#0F6E4F]'
+                    ? 'bg-[#D97706]'
+                    : 'bg-[#009B52]'
               }`}
             />
-            <h3 className="text-sm font-semibold tracking-[-0.01em] text-[#141413]">
+            <h3
+              className={`text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F] ${
+                isUrdu ? 'urdu-text' : ''
+              }`}
+            >
               {isDuplicateBlocked
-                ? 'Duplicate Receipt Blocked'
-                : 'Verification Slip — Confirm Entry'}
+                ? t.duplicateBlockedTitle
+                : t.verificationSlipTitle}
             </h3>
           </div>
-          <p className="mt-0.5 text-xs text-[#6B6860]">
-            Source: <span className="font-medium text-[#141413]">{proposal.source}</span>
+          <p className="mt-0.5 text-xs text-[#4E607A]">
+            {t.sourceLabel}: <span className="font-medium text-[#0A1E3F]">{proposal.source}</span>
             {proposal.transcript_or_summary ? ` — "${proposal.transcript_or_summary}"` : ''}
           </p>
         </div>
@@ -100,7 +107,7 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
           type="button"
           onClick={onDismiss}
           aria-label="Close proposal"
-          className="rounded-lg p-1 text-[#6B6860] transition-colors hover:bg-[#EFECE4] hover:text-[#141413]"
+          className="rounded-lg p-1 text-[#7E8FA6] transition-colors hover:bg-[#0A1E3F]/5 hover:text-[#0A1E3F]"
         >
           <X strokeWidth={1.75} className="h-4 w-4" />
         </button>
@@ -111,17 +118,16 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
         {isDuplicateBlocked && (
           <div
             role="alert"
-            className="rounded-lg border border-[#C81E1E]/30 bg-[#FDF2F2] p-3.5 text-[#C81E1E]"
+            className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3.5 text-[#DC2626]"
           >
             <div className="flex items-start gap-2.5">
               <ShieldAlert strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide">
-                  Fraud Guard: Duplicate TID ({proposal.tid})
+                <p className="font-mono text-xs font-semibold uppercase tracking-wide">
+                  {t.fraudGuardTid(proposal.tid || '')}
                 </p>
-                <p className="mt-1 text-xs text-[#141413]">
-                  {proposal.duplicate_tid_reason ||
-                    'Yeh Easypaisa/JazzCash TID pehle hi khate mein darj ho chuka hai. Dobara entry block kar di gayi hai.'}
+                <p className="mt-1 text-xs text-[#0A1E3F]">
+                  {proposal.duplicate_tid_reason || t.duplicateTidFallback}
                 </p>
               </div>
             </div>
@@ -132,47 +138,50 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
         {needsOverride && (
           <div
             role="alert"
-            className="rounded-lg border border-[#B45309]/30 bg-[#FEF7E6] p-3.5 text-[#141413]"
+            className="rounded-xl border border-[#FDE68A] bg-[#FFF9EB] p-3.5 text-[#0A1E3F]"
           >
             <div className="flex items-start gap-2.5">
-              <AlertTriangle strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+              <AlertTriangle strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
               <div className="flex-1">
-                <p className="text-xs font-semibold text-[#B45309] tabular-nums">
-                  Credit Limit Exceeded ({formatPKR(proposal.projected_balance_pkr)} &gt; Limit{' '}
+                <p className="text-xs font-semibold text-[#D97706] tabular-nums">
+                  {t.creditLimitExceeded} ({formatPKR(proposal.projected_balance_pkr)} &gt; {t.limitWord}{' '}
                   {formatPKR(proposal.credit_limit_pkr)})
                 </p>
-                <p className="mt-1 text-xs text-[#6B6860] tabular-nums">
-                  {proposal.customer_name} ka mojooda balance {formatPKR(proposal.current_balance_pkr)} hai. Is entry ke baad{' '}
-                  {formatPKR(proposal.projected_balance_pkr)} ho jaye ga.
+                <p className="mt-1 text-xs text-[#4E607A] tabular-nums">
+                  {t.creditLimitBody(
+                    proposal.customer_name,
+                    formatPKR(proposal.current_balance_pkr),
+                    formatPKR(proposal.projected_balance_pkr)
+                  )}
                 </p>
-                <label className="mt-2.5 flex cursor-pointer items-center gap-2 rounded-lg border border-[#B45309]/30 bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#141413]">
+                <label className="mt-2.5 flex cursor-pointer items-center gap-2 rounded-lg border border-[#FDE68A] bg-white px-3 py-2 text-xs font-medium text-[#0A1E3F]">
                   <input
                     type="checkbox"
                     checked={overrideLimit}
                     onChange={(e) => setOverrideLimit(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-[#E5E2D9] accent-[#B45309]"
+                    className="h-3.5 w-3.5 rounded border-[#0A1E3F]/20 accent-[#D97706]"
                   />
-                  <span>Override Credit Limit &amp; Allow Udhaar</span>
+                  <span>{t.overrideCreditLimit}</span>
                 </label>
               </div>
             </div>
           </div>
         )}
 
-        {/* Hairline Key-Value Verification Rows */}
-        <div className="rounded-lg border border-[#E5E2D9] divide-y divide-[#E5E2D9]">
+        {/* Hairline Receipt Verification Rows */}
+        <div className="rounded-xl border border-[#0A1E3F]/[0.08] divide-y divide-dashed divide-[#0A1E3F]/10">
           {/* Customer Row */}
-          <div className="flex flex-col gap-1.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <label
                 htmlFor="proposal-customer"
-                className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]"
+                className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]"
               >
-                Customer
+                {t.customerLabel}
               </label>
-              <p className="text-[11px] text-[#6B6860]">
-                {proposal.matched_existing_customer ? 'Existing khata' : 'New customer'}
-                {proposal.customer_ambiguous ? ' (ambiguous)' : ''}
+              <p className="text-[11px] text-[#4E607A]">
+                {proposal.matched_existing_customer ? t.existingKhata : t.newCustomer}
+                {proposal.customer_ambiguous ? t.ambiguousSuffix : ''}
               </p>
             </div>
             <input
@@ -181,26 +190,26 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
               value={editedCustomer}
               onChange={(e) => setEditedCustomer(e.target.value)}
               disabled={isDuplicateBlocked}
-              className="w-full sm:w-56 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-2.5 py-1.5 text-sm font-medium text-[#141413] focus:border-[#0F6E4F] focus:bg-[#FFFFFF] focus:outline-none disabled:opacity-60"
+              className="w-full sm:w-56 rounded-lg border border-[#0A1E3F]/15 bg-[#F4F7FB] px-3 py-1.5 text-sm font-medium text-[#0A1E3F] focus:border-[#009B52] focus:bg-white focus:outline-none disabled:opacity-60"
             />
           </div>
 
           {/* Type & TID Row */}
-          <div className="flex flex-col gap-1.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <label
                 htmlFor="proposal-type"
-                className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]"
+                className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]"
               >
-                Entry Type
+                {t.entryTypeLabel}
               </label>
               {(proposal.payment_method || proposal.tid) && (
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                   {proposal.payment_method && (
-                    <span className="text-[11px] text-[#6B6860]">{proposal.payment_method}</span>
+                    <span className="text-[11px] text-[#4E607A]">{proposal.payment_method}</span>
                   )}
                   {proposal.tid && (
-                    <span className="rounded border border-[#E5E2D9] bg-[#FAF9F5] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#141413]">
+                    <span className="rounded-md border border-[#0A1E3F]/10 bg-[#F4F7FB] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#0A1E3F]">
                       {proposal.tid}
                     </span>
                   )}
@@ -212,46 +221,46 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
               value={editedType}
               onChange={(e) => setEditedType(e.target.value as TransactionType)}
               disabled={isDuplicateBlocked}
-              className="w-full sm:w-56 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-2.5 py-1.5 text-xs font-medium text-[#141413] focus:border-[#0F6E4F] focus:bg-[#FFFFFF] focus:outline-none disabled:opacity-60"
+              className="w-full sm:w-56 rounded-lg border border-[#0A1E3F]/15 bg-[#F4F7FB] px-3 py-1.5 text-xs font-semibold text-[#0A1E3F] focus:border-[#009B52] focus:bg-white focus:outline-none disabled:opacity-60"
             >
-              <option value="UDHAAR">UDHAAR (Credit)</option>
-              <option value="PAYMENT">VASOOLI / PAYMENT</option>
-              <option value="CASH_SALE">CASH SALE</option>
+              <option value="UDHAAR">{t.typeUdhaar}</option>
+              <option value="PAYMENT">{t.typePayment}</option>
+              <option value="CASH_SALE">{t.typeCashSale}</option>
             </select>
           </div>
 
-          {/* Amount & Balance Row */}
+          {/* Amount & Before -> After Balance Row */}
           <div
-            className={`flex flex-col gap-1.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
-              amountMissing && !isDuplicateBlocked ? 'bg-[#FEF7E6]/60' : ''
+            className={`flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+              amountMissing && !isDuplicateBlocked ? 'bg-[#FFF9EB]/70' : ''
             }`}
           >
             <div>
               <label
                 htmlFor="proposal-amount"
-                className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]"
+                className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]"
               >
-                Amount (PKR)
+                {t.amountPkrLabel}
               </label>
               {amountMissing && !isDuplicateBlocked ? (
-                <p className="text-[11px] font-medium text-[#B45309]">
-                  Raqam darj karein
+                <p className="text-[11px] font-medium text-[#D97706]">
+                  {t.enterAmountPrompt}
                 </p>
               ) : (
-                <p className="text-[11px] text-[#6B6860] tabular-nums">
-                  {formatPKR(proposal.current_balance_pkr)} &rarr;{' '}
-                  <span
-                    className={`font-semibold ${
-                      proposal.limit_exceeded ? 'text-[#C81E1E]' : 'text-[#0F6E4F]'
+                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#4E607A] tabular-nums">
+                  <CurrencyAmount amount={proposal.current_balance_pkr} className="text-xs font-medium text-[#4E607A]" />
+                  <span>&rarr;</span>
+                  <CurrencyAmount
+                    amount={projectedBalance}
+                    className={`text-xs font-semibold ${
+                      proposal.limit_exceeded ? 'text-[#DC2626]' : 'text-[#009B52]'
                     }`}
-                  >
-                    {formatPKR(projectedBalance)}
-                  </span>
-                </p>
+                  />
+                </div>
               )}
             </div>
             <div className="flex w-full sm:w-56 items-center gap-1.5">
-              <span className="text-xs font-medium text-[#6B6860]">Rs.</span>
+              <span className="text-xs font-medium text-[#7E8FA6]">Rs.</span>
               <input
                 id="proposal-amount"
                 type="number"
@@ -260,21 +269,21 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
                 value={editedAmount}
                 onChange={(e) => setEditedAmount(e.target.value)}
                 disabled={isDuplicateBlocked}
-                className="w-full rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-2.5 py-1.5 text-sm font-semibold tabular-nums text-[#141413] focus:border-[#0F6E4F] focus:bg-[#FFFFFF] focus:outline-none disabled:opacity-60"
+                className="w-full rounded-lg border border-[#0A1E3F]/15 bg-[#F4F7FB] px-3 py-1.5 text-sm font-semibold tabular-nums text-[#0A1E3F] focus:border-[#009B52] focus:bg-white focus:outline-none disabled:opacity-60"
               />
             </div>
           </div>
 
           {/* Items Row */}
           {proposal.items && proposal.items.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 px-3.5 py-2.5">
-              <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860] mr-1">
-                Items
+            <div className="flex flex-wrap items-center gap-1.5 px-4 py-3">
+              <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                {t.itemsLabel}
               </span>
               {proposal.items.map((item, idx) => (
                 <span
                   key={`${item}-${idx}`}
-                  className="rounded-md border border-[#E5E2D9] bg-[#FAF9F5] px-2 py-0.5 text-xs text-[#141413]"
+                  className="rounded-md border border-[#0A1E3F]/10 bg-[#F4F7FB] px-2 py-0.5 text-xs font-medium text-[#0A1E3F]"
                 >
                   {item}
                 </span>
@@ -285,10 +294,10 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
 
         {/* Urdu Summary + Audio Button */}
         {proposal.urdu_summary && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#0A1E3F]/[0.08] bg-[#F4F7FB] px-4 py-3">
             <p
               dir={hasArabicScript ? 'rtl' : 'ltr'}
-              className={`text-sm text-[#141413] ${
+              className={`text-sm text-[#0A1E3F] ${
                 hasArabicScript ? 'urdu-text' : 'leading-relaxed'
               }`}
             >
@@ -297,8 +306,8 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
             <button
               type="button"
               onClick={() => void speakUrdu(proposal.urdu_summary)}
-              aria-label="Listen to Urdu summary"
-              className="shrink-0 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] p-2 text-[#0F6E4F] transition-colors hover:bg-[#E7F5EF]"
+              aria-label={t.listenUrduSummary}
+              className="shrink-0 rounded-xl border border-[#BCEAD5] bg-[#E8F7F0] p-2 text-[#009B52] transition-colors hover:bg-[#009B52] hover:text-white"
             >
               <Volume2 strokeWidth={1.75} className="h-4 w-4" />
             </button>
@@ -307,13 +316,13 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
 
         {/* Judge / Loop Inspector Metadata */}
         {inspectorMode && (
-          <div className="rounded-lg border border-[#2A2927] bg-[#141413] p-3 text-xs text-[#E5E2D9]">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#E7F5EF]">
-                <Cpu strokeWidth={1.75} className="h-3.5 w-3.5 text-[#0F6E4F]" aria-hidden="true" />
+          <div className="rounded-xl border border-[#163668] bg-[#0A1E3F] p-3.5 text-xs text-[#E2E8F0]">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#E8F7F0]">
+                <Cpu strokeWidth={1.75} className="h-3.5 w-3.5 text-[#10D475]" aria-hidden="true" />
                 INNER LOOP / Extraction + Shell
               </span>
-              <span className="rounded bg-[#2A2927] px-2 py-0.5 font-mono text-[10px] text-[#E5E2D9] tabular-nums">
+              <span className="rounded-md bg-[#163668] px-2 py-0.5 font-mono text-[10px] text-white tabular-nums">
                 {Math.round((proposal.confidence ?? 0) * 100)}% • {proposal.proposal_id}
               </span>
             </div>
@@ -322,9 +331,9 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
                 {proposal.deterministic_checks.map((chk, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1 rounded bg-[#2A2927] px-2 py-0.5 font-mono text-[10px] text-[#FAF9F5]"
+                    className="inline-flex items-center gap-1 rounded-md bg-[#163668] px-2 py-0.5 font-mono text-[10px] text-white"
                   >
-                    <Check strokeWidth={1.75} className="h-2.5 w-2.5 text-[#0F6E4F]" aria-hidden="true" />
+                    <Check strokeWidth={1.75} className="h-2.5 w-2.5 text-[#10D475]" aria-hidden="true" />
                     {chk}
                   </span>
                 ))}
@@ -338,9 +347,9 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
           <button
             type="button"
             onClick={onDismiss}
-            className="rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#6B6860] transition-colors hover:bg-[#FAF9F5] hover:text-[#141413]"
+            className="rounded-xl border border-[#0A1E3F]/10 bg-white px-3.5 py-2 text-xs font-medium text-[#4E607A] transition-colors hover:bg-[#F4F7FB] hover:text-[#0A1E3F]"
           >
-            {isDuplicateBlocked ? 'Dismiss Blocked Alert' : 'Cancel'}
+            {isDuplicateBlocked ? t.dismissBlockedAlert : t.cancel}
           </button>
 
           {!isDuplicateBlocked && (
@@ -355,17 +364,17 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
                   txType: editedType,
                 })
               }
-              className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2927] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0A1E3F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#163668] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isCommitting ? (
                 <>
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#FFFFFF] border-t-transparent" />
-                  <span>Syncing...</span>
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span>{t.syncing}</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Confirm &amp; Sync to Sheet</span>
+                  <CheckCircle2 strokeWidth={1.75} className="h-3.5 w-3.5 text-[#10D475]" aria-hidden="true" />
+                  <span>{t.confirmAndSync}</span>
                 </>
               )}
             </button>

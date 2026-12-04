@@ -123,7 +123,7 @@ class GoogleSheetsSync:
             ws.format(
                 "1:1",
                 {
-                    "backgroundColor": {"red": 0.06, "green": 0.43, "blue": 0.31},
+                    "backgroundColor": {"red": 0.04, "green": 0.12, "blue": 0.25},
                     "textFormat": {"bold": True, "foregroundColor": {"red": 1.0, "green": 1.0, "blue": 1.0}},
                     "horizontalAlignment": "CENTER",
                 },
@@ -133,8 +133,8 @@ class GoogleSheetsSync:
                 ws.format(
                     "2:2",
                     {
-                        "backgroundColor": {"red": 0.99, "green": 0.97, "blue": 0.90},
-                        "textFormat": {"bold": True, "foregroundColor": {"red": 0.08, "green": 0.08, "blue": 0.07}},
+                        "backgroundColor": {"red": 0.91, "green": 0.97, "blue": 0.94},
+                        "textFormat": {"bold": True, "foregroundColor": {"red": 0.04, "green": 0.12, "blue": 0.25}},
                     },
                 )
         except Exception as exc:

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Moon,
   Play,
@@ -9,8 +10,10 @@ import {
 } from 'lucide-react';
 import type { DailyClosingReport, DashboardResponse } from '../types/api';
 import { apiClient, formatPKR } from '../lib/apiClient';
+import { useLanguage } from '../lib/i18n';
 import { AudioBriefPlayer } from '../components/AudioBriefPlayer';
 import { InspectorBanner } from '../components/InspectorBanner';
+import { CurrencyAmount } from '../components/CurrencyAmount';
 
 interface ClosingPageProps {
   dashboard: DashboardResponse;
@@ -23,6 +26,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
   inspectorMode,
   onRefreshDashboard,
 }) => {
+  const { t, isUrdu } = useLanguage();
   const [report, setReport] = useState<DailyClosingReport | null>(
     dashboard.latest_daily_closing
   );
@@ -67,11 +71,15 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#141413]">
-            Raat Ka Hisaab
+          <h1
+            className={`text-2xl font-bold tracking-[-0.025em] text-[#0A1E3F] ${
+              isUrdu ? 'urdu-text' : ''
+            }`}
+          >
+            {t.closingTitle}
           </h1>
-          <p className="mt-0.5 text-sm text-[#6B6860]">
-            10 PM daily closing — kul sale, cash vasooli, naya udhaar aur Urdu brief.
+          <p className={`mt-0.5 text-sm text-[#4E607A] ${isUrdu ? 'urdu-text' : ''}`}>
+            {t.closingSubtitle}
           </p>
         </div>
 
@@ -79,17 +87,17 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
           type="button"
           disabled={isRunning}
           onClick={() => void handleRunClosing()}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#141413] px-4 py-2.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2927] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#0A1E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#163668] disabled:opacity-60"
         >
           {isRunning ? (
             <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#FFFFFF] border-t-transparent" />
-              <span>Hisaab Tayyar Ho Raha Hai...</span>
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span>{t.closingRunningBtn}</span>
             </>
           ) : (
             <>
-              <Play strokeWidth={1.75} className="h-3.5 w-3.5 fill-current" />
-              <span>Run 10 PM Closing</span>
+              <Play strokeWidth={1.75} className="h-3.5 w-3.5 fill-current text-[#10D475]" />
+              <span>{t.runClosingBtn}</span>
             </>
           )}
         </button>
@@ -98,7 +106,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[#C81E1E]/30 bg-[#FDF2F2] px-4 py-3 text-sm font-medium text-[#C81E1E]"
+          className="flex items-center gap-2 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm font-medium text-[#DC2626]"
         >
           <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
@@ -106,79 +114,106 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
       )}
 
       {!activeReport ? (
-        <div className="rounded-xl border border-dashed border-[#D6D2C7] bg-[#FFFFFF] p-10 text-center">
-          <Moon strokeWidth={1.75} className="mx-auto h-8 w-8 text-[#6B6860]" />
-          <h2 className="mt-3 text-sm font-semibold text-[#141413]">
-            Abhi tak aaj ka Raat Ka Hisaab nahi chalaya gaya
+        <div className="rounded-2xl border border-dashed border-[#0A1E3F]/15 bg-white p-10 text-center">
+          <Moon strokeWidth={1.75} className="mx-auto h-8 w-8 text-[#7E8FA6]" />
+          <h2 className="mt-3 text-sm font-semibold text-[#0A1E3F]">
+            {t.closingEmptyTitle}
           </h2>
-          <p className="mt-1 text-xs text-[#6B6860]">
-            Upar &ldquo;Run 10 PM Closing&rdquo; button dabayein.
+          <p className="mt-1 text-xs text-[#4E607A]">
+            {t.closingEmptyHint}
           </p>
         </div>
       ) : (
         <div className="space-y-6">
           {/* Meta Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B6860]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4E607A]">
             <span className="font-mono tabular-nums">
-              {activeReport.date_str} • {activeReport.tx_count} transactions
+              {activeReport.date_str} • {t.transactionsCount(activeReport.tx_count)}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#141413]">
-              <FileSpreadsheet strokeWidth={1.75} className="h-3.5 w-3.5 text-[#0F6E4F]" />
-              {activeReport.sheets_synced
-                ? 'Synced to Closings_Reports'
-                : 'Saved to Local Khata DB'}
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#0A1E3F]/10 bg-white px-3 py-1 text-xs font-medium text-[#0A1E3F]">
+              <FileSpreadsheet strokeWidth={1.75} className="h-3.5 w-3.5 text-[#009B52]" />
+              {activeReport.sheets_synced ? t.syncedToClosings : t.savedToLocalDb}
             </span>
           </div>
 
-          {/* Urdu Audio Munshi Brief at TOP */}
+          {/* High-Contrast Deep Navy Urdu Audio Munshi Brief at TOP */}
           <AudioBriefPlayer
             text={activeReport.urdu_brief}
-            buttonLabel="Munshi Brief Sunein"
-            title="Raat Ka Urdu Munshi Brief"
+            buttonLabel={t.closingAudioBtn}
+            title={t.closingAudioTitle}
           />
 
-          {/* Unified Closing Statement Strip + Proportion Bar */}
-          <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
-            <div className="grid grid-cols-1 divide-y divide-[#E5E2D9] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div className="p-5">
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-                  Aaj Ki Kul Sale
+          {/* 3 Separate Smooth Framer Motion Closing Cards + Proportion Bar */}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: 0 }}
+                whileHover={{ y: -2 }}
+                className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-6 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                  {t.aajKiKulSale}
                 </span>
-                <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
-                  {formatPKR(activeReport.total_sale_pkr)}
-                </p>
-              </div>
-              <div className="p-5">
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-                  Cash / Online In
+                <div className="mt-2">
+                  <CurrencyAmount
+                    amount={activeReport.total_sale_pkr}
+                    className="text-2xl font-bold text-[#1E293B]"
+                  />
+                </div>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: 0.05 }}
+                whileHover={{ y: -2 }}
+                className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-6 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                  {t.cashOnlineIn}
                 </span>
-                <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#0F6E4F] tabular-nums">
-                  {formatPKR(activeReport.cash_in_pkr)}
-                </p>
-              </div>
-              <div className="p-5">
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-                  Naya Udhaar Out
+                <div className="mt-2">
+                  <CurrencyAmount
+                    amount={activeReport.cash_in_pkr}
+                    className="text-2xl font-bold text-[#009B52]"
+                    rsClassName="text-[#009B52]/70"
+                  />
+                </div>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: 0.1 }}
+                whileHover={{ y: -2 }}
+                className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white p-6 shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+                  {t.nayaUdhaarOut}
                 </span>
-                <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#B45309] tabular-nums">
-                  {formatPKR(activeReport.udhaar_out_pkr)}
-                </p>
-              </div>
+                <div className="mt-2">
+                  <CurrencyAmount
+                    amount={activeReport.udhaar_out_pkr}
+                    className="text-2xl font-bold text-[#D97706]"
+                    rsClassName="text-[#D97706]/70"
+                  />
+                </div>
+              </motion.div>
             </div>
 
-            {/* Proportion Bar */}
-            <div className="border-t border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#6B6860] tabular-nums mb-1.5">
-                <span>Cash / Online In ({cashPct}%)</span>
-                <span>Udhaar Out ({udhaarPct}%)</span>
+            {/* Proportion Bar Card */}
+            <div className="rounded-2xl border border-[#0A1E3F]/[0.08] bg-white px-6 py-4 shadow-[0_1px_2px_rgba(10,30,63,0.04)]">
+              <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[#4E607A] tabular-nums">
+                <span>{t.cashOnlinePctLabel(cashPct)}</span>
+                <span>{t.udhaarOutPctLabel(udhaarPct)}</span>
               </div>
-              <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#EFECE4]">
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#0A1E3F]/[0.07]">
                 <div
-                  className="h-full bg-[#0F6E4F] transition-all"
+                  className="h-full bg-[#009B52] transition-all duration-500"
                   style={{ width: `${cashPct}%` }}
                 />
                 <div
-                  className="h-full bg-[#B45309] transition-all"
+                  className="h-full bg-[#D97706] transition-all duration-500"
                   style={{ width: `${udhaarPct}%` }}
                 />
               </div>
@@ -188,7 +223,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
           {inspectorMode && (
             <InspectorBanner
               loopType="OUTER"
-              title="10 PM Nightly Closing Autonomous Loop"
+              title={t.closingLoopTitle}
               checks={[
                 `Closing ID: ${activeReport.closing_id}`,
                 `Deterministic Sum (${activeReport.tx_count} txs)`,
@@ -200,69 +235,72 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
 
           {/* Customer-wise Breakdown & Overdue Flags */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
-              <div className="flex items-center gap-2 border-b border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
-                <Users strokeWidth={1.75} className="h-4 w-4 text-[#0F6E4F]" />
-                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#141413]">
-                  Customer-Wise Breakdown
+            <section className="overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+              <div className="flex items-center gap-2 border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-6 py-4">
+                <Users strokeWidth={1.75} className="h-4 w-4 text-[#009B52]" />
+                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F]">
+                  {t.customerBreakdownTitle}
                 </h2>
               </div>
               {activeReport.customer_summaries.length === 0 ? (
-                <p className="p-5 text-sm text-[#6B6860]">No customer activity today.</p>
+                <p className="p-6 text-sm text-[#4E607A]">{t.noActivityToday}</p>
               ) : (
-                <div className="divide-y divide-[#E5E2D9]">
+                <div className="divide-y divide-[#0A1E3F]/[0.07]">
                   {activeReport.customer_summaries.map((cs, idx) => (
                     <div
                       key={cs.customer_id || idx}
-                      className="flex items-center justify-between px-5 py-3"
+                      className="flex items-center justify-between px-6 py-3.5 hover:bg-[#F8FAFC]"
                     >
                       <div>
-                        <p className="text-sm font-medium text-[#141413]">
+                        <p className="text-sm font-semibold text-[#0A1E3F]">
                           {cs.customer_name}
                         </p>
-                        <p className="text-xs text-[#6B6860] tabular-nums">
+                        <p className="text-xs text-[#4E607A] tabular-nums">
                           {typeof cs.aaj_udhaar_pkr === 'number' && cs.aaj_udhaar_pkr > 0
-                            ? `Udhaar: ${formatPKR(cs.aaj_udhaar_pkr)} `
+                            ? `${t.udhaarPrefix}: ${formatPKR(cs.aaj_udhaar_pkr)} `
                             : ''}
                           {typeof cs.aaj_payment_pkr === 'number' && cs.aaj_payment_pkr > 0
-                            ? `· Paid: ${formatPKR(cs.aaj_payment_pkr)}`
+                            ? `· ${t.paidPrefix}: ${formatPKR(cs.aaj_payment_pkr)}`
                             : ''}
                         </p>
                       </div>
-                      <span className="text-sm font-semibold text-[#141413] tabular-nums">
-                        {formatPKR(cs.closing_balance_pkr)}
-                      </span>
+                      <CurrencyAmount
+                        amount={cs.closing_balance_pkr}
+                        className="text-sm font-bold text-[#0A1E3F]"
+                      />
                     </div>
                   ))}
                 </div>
               )}
             </section>
 
-            <section className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
-              <div className="flex items-center gap-2 border-b border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
-                <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-[#C81E1E]" />
-                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#141413]">
-                  Overdue Risk Flags
+            <section className="overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+              <div className="flex items-center gap-2 border-b border-[#0A1E3F]/[0.08] bg-[#F8FAFC] px-6 py-4">
+                <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-[#DC2626]" />
+                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F]">
+                  {t.overdueRiskFlagsTitle}
                 </h2>
               </div>
               {activeReport.overdue_customers.length === 0 ? (
-                <p className="p-5 text-sm text-[#6B6860]">Koi customer overdue nahi hai.</p>
+                <p className="p-6 text-sm text-[#4E607A]">{t.noOverdueCustomers}</p>
               ) : (
-                <div className="divide-y divide-[#E5E2D9]">
+                <div className="divide-y divide-[#0A1E3F]/[0.07]">
                   {activeReport.overdue_customers.map((oc) => (
                     <div
                       key={oc.customer_id}
-                      className="flex items-center justify-between px-5 py-3"
+                      className="flex items-center justify-between px-6 py-3.5 hover:bg-[#F8FAFC]"
                     >
                       <div>
-                        <p className="text-sm font-medium text-[#141413]">{oc.name}</p>
-                        <p className="text-xs font-medium text-[#C81E1E] tabular-nums">
-                          {oc.days_overdue} days overdue
+                        <p className="text-sm font-semibold text-[#0A1E3F]">{oc.name}</p>
+                        <p className="text-xs font-medium text-[#DC2626] tabular-nums">
+                          {t.daysOverdueText(oc.days_overdue)}
                         </p>
                       </div>
-                      <span className="text-sm font-semibold text-[#C81E1E] tabular-nums">
-                        {formatPKR(oc.balance_pkr)}
-                      </span>
+                      <CurrencyAmount
+                        amount={oc.balance_pkr}
+                        className="text-sm font-bold text-[#DC2626]"
+                        rsClassName="text-[#DC2626]/70"
+                      />
                     </div>
                   ))}
                 </div>

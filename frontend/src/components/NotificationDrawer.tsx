@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { DashboardResponse, TabId } from '../types/api';
 import { formatPKR } from '../lib/apiClient';
+import { useLanguage } from '../lib/i18n';
 
 interface NotificationDrawerProps {
   isOpen: boolean;
@@ -149,6 +150,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   onMarkRead,
   onNavigate,
 }) => {
+  const { t } = useLanguage();
   const [filter, setFilter] = useState<'all' | 'stock' | 'closing' | 'vasooli'>('all');
 
   const notifications = useMemo(() => buildNotifications(dashboard), [dashboard]);
@@ -167,12 +169,12 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   const getIcon = (cat: MunshiNotification['category'], sev: MunshiNotification['severity']) => {
     const colorClass =
       sev === 'urgent'
-        ? 'text-[#C81E1E] bg-[#FDF2F2] border-[#C81E1E]/20'
+        ? 'text-[#DC2626] bg-[#FEF2F2] border-[#FECACA]'
         : sev === 'warning'
-          ? 'text-[#B45309] bg-[#FEF7E6] border-[#B45309]/20'
+          ? 'text-[#D97706] bg-[#FFF9EB] border-[#FDE68A]'
           : sev === 'success'
-            ? 'text-[#0F6E4F] bg-[#E7F5EF] border-[#0F6E4F]/20'
-            : 'text-[#0F6E4F] bg-[#FAF9F5] border-[#E5E2D9]';
+            ? 'text-[#009B52] bg-[#E8F7F0] border-[#BCEAD5]'
+            : 'text-[#009B52] bg-[#F4F7FB] border-[#0A1E3F]/10';
 
     const IconComp =
       cat === 'stock'
@@ -184,7 +186,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             : CheckCircle2;
 
     return (
-      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${colorClass}`}>
+      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${colorClass}`}>
         <IconComp strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
       </div>
     );
@@ -194,7 +196,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#141413]/25 transition-opacity"
+        className="fixed inset-0 bg-[#0A1E3F]/30 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -203,17 +205,17 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
       <aside
         role="dialog"
         aria-label="MunshiAI Notifications"
-        className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#E5E2D9] bg-[#FFFFFF]"
+        className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#0A1E3F]/[0.08] bg-white shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E5E2D9] bg-[#FAF9F5] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#0A1E3F]/[0.08] bg-[#F4F7FB] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <Bell strokeWidth={1.75} className="h-4 w-4 text-[#141413]" aria-hidden="true" />
-            <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#141413]">
-              Munshi Alerts &amp; Schedule
+            <Bell strokeWidth={1.75} className="h-4 w-4 text-[#0A1E3F]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#0A1E3F]">
+              {t.alertsScheduleTitle}
             </h2>
             {unreadCount > 0 && (
-              <span className="rounded-full bg-[#C81E1E] px-2 py-0.5 font-mono text-[11px] font-medium text-[#FFFFFF] tabular-nums">
+              <span className="rounded-full bg-[#DC2626] px-2 py-0.5 font-mono text-[11px] font-medium text-white tabular-nums">
                 {unreadCount}
               </span>
             )}
@@ -224,17 +226,17 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => onMarkAllRead(notifications.map((n) => n.id))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#6B6860] hover:text-[#141413]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#0A1E3F]/10 bg-white px-2.5 py-1 text-[11px] font-medium text-[#4E607A] hover:text-[#0A1E3F]"
               >
                 <CheckCheck strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Mark read</span>
+                <span>{t.markReadBtn}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close notifications"
-              className="rounded-lg p-1.5 text-[#6B6860] hover:bg-[#EFECE4] hover:text-[#141413]"
+              className="rounded-lg p-1.5 text-[#7E8FA6] hover:bg-[#0A1E3F]/5 hover:text-[#0A1E3F]"
             >
               <X strokeWidth={1.75} className="h-4 w-4" />
             </button>
@@ -242,13 +244,13 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex items-center gap-1.5 border-b border-[#E5E2D9] px-5 py-2.5">
+        <div className="flex items-center gap-1.5 border-b border-[#0A1E3F]/[0.08] px-5 py-2.5">
           {(
             [
-              { id: 'all', label: 'All' },
-              { id: 'stock', label: 'Stock' },
-              { id: 'closing', label: '10 PM' },
-              { id: 'vasooli', label: 'Vasooli' },
+              { id: 'all', label: t.filterAll },
+              { id: 'stock', label: t.filterStock },
+              { id: 'closing', label: t.filterClosing },
+              { id: 'vasooli', label: t.filterVasooli },
             ] as const
           ).map((tab) => (
             <button
@@ -257,8 +259,8 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
               onClick={() => setFilter(tab.id)}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                 filter === tab.id
-                  ? 'bg-[#141413] text-[#FFFFFF]'
-                  : 'bg-[#FAF9F5] text-[#6B6860] hover:text-[#141413]'
+                  ? 'bg-[#0A1E3F] text-white'
+                  : 'bg-[#F4F7FB] text-[#4E607A] hover:text-[#0A1E3F]'
               }`}
             >
               {tab.label}
@@ -267,10 +269,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         </div>
 
         {/* Notification List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-[#E5E2D9]">
+        <div className="flex-1 overflow-y-auto divide-y divide-[#0A1E3F]/[0.07]">
           {visible.length === 0 ? (
-            <div className="px-5 py-12 text-center text-sm text-[#6B6860]">
-              Is category mein koi alert nahi hai.
+            <div className="px-5 py-12 text-center text-sm text-[#4E607A]">
+              {t.noCategoryAlerts}
             </div>
           ) : (
             visible.map((item) => {
@@ -280,28 +282,28 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                   key={item.id}
                   onClick={() => onMarkRead(item.id)}
                   className={`px-5 py-4 transition-colors ${
-                    isUnread ? 'bg-[#FFFFFF]' : 'bg-[#FAF9F5]/60'
+                    isUnread ? 'bg-white' : 'bg-[#F4F7FB]/60'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     {getIcon(item.category, item.severity)}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-[#141413]">
+                        <p className="text-xs font-semibold text-[#0A1E3F]">
                           {item.title}
                         </p>
                         {isUnread && (
                           <span
-                            className="h-2 w-2 shrink-0 rounded-full bg-[#0F6E4F]"
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#009B52]"
                             title="Unread"
                           />
                         )}
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B6860] tabular-nums">
+                      <p className="mt-1 text-xs leading-relaxed text-[#4E607A] tabular-nums">
                         {item.detail}
                       </p>
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.04em] text-[#6B6860]">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.04em] text-[#7E8FA6]">
                           {item.meta}
                         </span>
                         <div className="flex items-center gap-2">
@@ -310,7 +312,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                               href={item.externalUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-md border border-[#E5E2D9] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#0F6E4F] hover:bg-[#E7F5EF]"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#BCEAD5] bg-[#E8F7F0] px-2 py-1 text-[11px] font-medium text-[#009B52] hover:bg-[#009B52] hover:text-white transition-colors"
                             >
                               <span>{item.externalLabel}</span>
                               <ExternalLink strokeWidth={1.75} className="h-3 w-3" />
@@ -323,7 +325,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                               onNavigate(item.targetTab);
                               onClose();
                             }}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#E5E2D9] bg-[#FAF9F5] px-2 py-1 text-[11px] font-medium text-[#141413] hover:bg-[#EFECE4]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#0A1E3F]/10 bg-[#F4F7FB] px-2 py-1 text-[11px] font-medium text-[#0A1E3F] hover:bg-[#0A1E3F]/5"
                           >
                             <span>{item.actionLabel}</span>
                             <ArrowRight strokeWidth={1.75} className="h-3 w-3" />

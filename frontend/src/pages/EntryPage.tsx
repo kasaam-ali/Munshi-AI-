@@ -5,15 +5,16 @@ import {
   Upload,
   FileText,
   Smartphone,
-  ArrowUpRight,
   Send,
   CheckCircle2,
   AlertCircle,
-  ExternalLink,
+  X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { DashboardResponse, PendingEntryProposal } from '../types/api';
 import { apiClient, formatPKR } from '../lib/apiClient';
 import { speakUrdu } from '../lib/speech';
+import { useLanguage } from '../lib/i18n';
 import { ProposalCard, type ProposalConfirmEdits } from '../components/ProposalCard';
 import { InspectorBanner } from '../components/InspectorBanner';
 
@@ -36,9 +37,8 @@ export const EntryPage: React.FC<EntryPageProps> = ({
   dashboard,
   inspectorMode,
   onRefreshDashboard,
-  onGoToKhata,
 }) => {
-  const { sheet_url } = dashboard;
+  const { t, isUrdu } = useLanguage();
 
   const [captureMode, setCaptureMode] = useState<CaptureMode>('voice');
 
@@ -79,6 +79,12 @@ export const EntryPage: React.FC<EntryPageProps> = ({
     return () => window.clearInterval(timer);
   }, [isRecording]);
 
+  useEffect(() => {
+    if (!successMsg) return;
+    const timer = window.setTimeout(() => setSuccessMsg(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [successMsg]);
+
   const clearBanners = () => {
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -93,7 +99,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setErrorMsg('Microphone browser mein supported nahi hai. Neeche text ya demo sample istemal karein.');
+      setErrorMsg(t.micNotSupported);
       return;
     }
 
@@ -109,7 +115,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
       };
 
       recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+        stream.getTracks().forEach((track) => track.stop());
         const audioBlob = new Blob(audioChunksRef.current, {
           type: recorder.mimeType || 'audio/webm',
         });
@@ -119,7 +125,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
         }
 
         setIsProcessing(true);
-        setProcessingLabel('Munshi aap ki aawaz samajh raha hai...');
+        setProcessingLabel(t.voiceListening);
         try {
           const res = await apiClient.intakeVoiceAudio(audioBlob, 'voice.webm');
           applyProposalResponse(res);
@@ -135,7 +141,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
       recorder.start(250);
       setIsRecording(true);
     } catch {
-      setErrorMsg('Mic permission nahi mili. Neeche text box ya demo buttons use karein.');
+      setErrorMsg(t.micPermissionDenied);
     }
   };
 
@@ -144,7 +150,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
     if (!clean) return;
     clearBanners();
     setIsProcessing(true);
-    setProcessingLabel('Munshi entry tayyar kar raha hai...');
+    setProcessingLabel(t.voicePreparing);
     try {
       const res = await apiClient.intakeVoiceText(clean);
       applyProposalResponse(res);
@@ -160,7 +166,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
   const handleFileUpload = async (file: File, sourceHint?: string) => {
     clearBanners();
     setIsProcessing(true);
-    setProcessingLabel('Receipt / Parchi scan ho rahi hai...');
+    setProcessingLabel(t.receiptScanning);
     try {
       const res = await apiClient.intakeReceipt(file, file.name, sourceHint);
       applyProposalResponse(res);
@@ -175,7 +181,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
   const handleSampleScan = async (samplePath: string, filename: string, sourceHint: string) => {
     clearBanners();
     setIsProcessing(true);
-    setProcessingLabel(`Scanning ${filename}...`);
+    setProcessingLabel(t.scanningFile(filename));
     try {
       const imgRes = await fetch(samplePath);
       if (!imgRes.ok) throw new Error(`Sample image load failed: ${samplePath}`);
@@ -214,9 +220,11 @@ export const EntryPage: React.FC<EntryPageProps> = ({
 
       setProposals((prev) => prev.filter((p) => p.proposal_id !== targetProposal.proposal_id));
       setSuccessMsg(
-        `${res.customer.name} ka khata update ho gaya (${formatPKR(res.transaction.amount_pkr)}). ${
-          res.sheets_synced ? 'Google Sheet bhi sync ho gayi!' : ''
-        }`
+        t.khataUpdatedToast(
+          res.customer.name,
+          formatPKR(res.transaction.amount_pkr),
+          res.sheets_synced
+        )
       );
       await onRefreshDashboard();
       if (res.urdu_confirmation) {
@@ -230,72 +238,62 @@ export const EntryPage: React.FC<EntryPageProps> = ({
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#141413]">
-            Bol Kar / Receipt Entry
-          </h1>
-          <p className="mt-0.5 text-sm text-[#6B6860]">
-            Urdu voice ya Easypaisa/parchi scan se nayi khata entry darj karein.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {onGoToKhata && (
+    <div className="mx-auto w-full max-w-3xl space-y-5">
+      {/* Top-Right Emerald Toast on Commit */}
+      <AnimatePresence>
+        {successMsg && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            role="status"
+            className="fixed top-20 right-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#BCEAD5] bg-[#009B52] px-4 py-3 text-xs font-medium text-white shadow-[0_12px_32px_-8px_rgba(0,155,82,0.45)]"
+          >
+            <CheckCircle2 strokeWidth={2} className="h-4 w-4 shrink-0" />
+            <span className="flex-1">{successMsg}</span>
             <button
               type="button"
-              onClick={onGoToKhata}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#FAF9F5]"
+              onClick={() => setSuccessMsg(null)}
+              aria-label="Dismiss toast"
+              className="rounded p-0.5 text-white/80 hover:text-white"
             >
-              <span>View Aaj Ka Khata</span>
-              <ArrowUpRight strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
+              <X strokeWidth={2} className="h-3.5 w-3.5" />
             </button>
-          )}
-          {sheet_url && (
-            <a
-              href={sheet_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#FAF9F5]"
-            >
-              <span>Open Live Sheet</span>
-              <ExternalLink strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
-            </a>
-          )}
-        </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Page Title */}
+      <div className="px-1">
+        <h1
+          className={`text-2xl font-bold tracking-[-0.025em] text-[#0A1E3F] ${
+            isUrdu ? 'urdu-text' : ''
+          }`}
+        >
+          {t.entryTitle}
+        </h1>
+        <p className={`mt-0.5 text-sm text-[#4E607A] ${isUrdu ? 'urdu-text' : ''}`}>
+          {t.entrySubtitle}
+        </p>
       </div>
 
-      {/* Feedback Banners */}
+      {/* Error Banner */}
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-xl border border-[#C81E1E]/30 bg-[#FDF2F2] px-4 py-3 text-sm font-medium text-[#C81E1E]"
+          className="flex items-center gap-2.5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm font-medium text-[#DC2626]"
         >
           <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {successMsg && (
-        <div
-          role="status"
-          className="flex items-center gap-2.5 rounded-xl border border-[#0F6E4F]/30 bg-[#E7F5EF] px-4 py-3 text-sm font-medium text-[#0F6E4F]"
-        >
-          <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {/* Human Gate Proposal Slips appear at TOP when active */}
+      {/* 2. Verification Slip(s) at TOP when proposals.length > 0 */}
       {proposals.length > 0 && (
         <div className="space-y-4">
           {proposals.length > 1 && (
-            <div className="flex items-center justify-between rounded-xl border border-[#0F6E4F]/30 bg-[#E7F5EF] px-4 py-2.5 text-xs font-medium text-[#0F6E4F]">
-              <span>
-                {proposals.length} entries aik sath detect hui hain — har aik ko verify karke confirm karein:
-              </span>
+            <div className="flex items-center justify-between rounded-2xl border border-[#BCEAD5] bg-[#E8F7F0] px-4 py-2.5 text-xs font-medium text-[#009B52]">
+              <span>{t.batchEntriesNotice(proposals.length)}</span>
             </div>
           )}
           {proposals.map((item) => (
@@ -313,206 +311,251 @@ export const EntryPage: React.FC<EntryPageProps> = ({
         </div>
       )}
 
-      {/* Centered Capture Studio (moves below when verification slips are active) */}
-      <section className="transition-all duration-200">
-        <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          <div className="p-5">
-            {/* Segmented Mode Switch */}
-            <div
-              role="tablist"
-              aria-label="Entry Capture Mode"
-              className="grid grid-cols-2 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-1"
+      {/* 3. Hero Capture Card */}
+      <section className="overflow-hidden rounded-2xl border border-[#0A1E3F]/[0.08] bg-white shadow-[0_1px_2px_rgba(10,30,63,0.04),0_12px_32px_-16px_rgba(10,30,63,0.08)]">
+        <div className="p-6">
+          {/* Segmented Mode Switch with layoutId="captureMode" */}
+          <div
+            role="tablist"
+            aria-label="Entry Capture Mode"
+            className="mx-auto grid max-w-sm grid-cols-2 rounded-xl border border-[#0A1E3F]/[0.08] bg-[#F4F7FB] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={captureMode === 'voice'}
+              onClick={() => setCaptureMode('voice')}
+              className={`relative rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                captureMode === 'voice' ? 'text-[#0A1E3F]' : 'text-[#4E607A] hover:text-[#0A1E3F]'
+              }`}
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={captureMode === 'voice'}
-                onClick={() => setCaptureMode('voice')}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  captureMode === 'voice'
-                    ? 'bg-[#FFFFFF] text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-                    : 'text-[#6B6860] hover:text-[#141413]'
-                }`}
-              >
-                Voice Entry
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={captureMode === 'receipt'}
-                onClick={() => setCaptureMode('receipt')}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  captureMode === 'receipt'
-                    ? 'bg-[#FFFFFF] text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-                    : 'text-[#6B6860] hover:text-[#141413]'
-                }`}
-              >
-                Receipt / Parchi
-              </button>
-            </div>
+              {captureMode === 'voice' && (
+                <motion.span
+                  layoutId="captureMode"
+                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                  className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_2px_rgba(10,30,63,0.06)]"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{t.voiceEntry}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={captureMode === 'receipt'}
+              onClick={() => setCaptureMode('receipt')}
+              className={`relative rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                captureMode === 'receipt' ? 'text-[#0A1E3F]' : 'text-[#4E607A] hover:text-[#0A1E3F]'
+              }`}
+            >
+              {captureMode === 'receipt' && (
+                <motion.span
+                  layoutId="captureMode"
+                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                  className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_2px_rgba(10,30,63,0.06)]"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{t.receiptParchi}</span>
+            </button>
+          </div>
 
-            {captureMode === 'voice' ? (
-              <div className="mt-6 space-y-6">
-                <div className="flex flex-col items-center justify-center py-4">
+          {captureMode === 'voice' ? (
+            <div className="mt-7 space-y-6">
+              {/* Tactile 88px Quill Emerald Mic Orb */}
+              <div className="flex flex-col items-center justify-center py-3">
+                <div className="relative flex items-center justify-center">
+                  {/* Concentric ambient breathing rings */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute h-[116px] w-[116px] rounded-full border transition-all duration-500 ${
+                      isRecording
+                        ? 'border-[#DC2626]/25 bg-[#DC2626]/5 animate-ping'
+                        : 'border-[#009B52]/15 bg-[#E8F7F0]/40'
+                    }`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`absolute h-[102px] w-[102px] rounded-full border ${
+                      isRecording ? 'border-[#DC2626]/30' : 'border-[#BCEAD5]/70'
+                    }`}
+                  />
+
                   <button
                     type="button"
                     disabled={isProcessing}
                     onClick={handleToggleMic}
                     aria-label={isRecording ? 'Stop Voice Recording' : 'Start Voice Recording'}
-                    className={`flex h-16 w-16 items-center justify-center rounded-full text-[#FFFFFF] transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F6E4F]/30 focus:ring-offset-2 disabled:opacity-50 ${
+                    className={`relative z-10 flex h-[88px] w-[88px] items-center justify-center rounded-full text-white transition-all focus:outline-none focus:ring-2 focus:ring-[#009B52]/40 focus:ring-offset-2 disabled:opacity-50 ${
                       isRecording
-                        ? 'bg-[#C81E1E] hover:bg-[#C81E1E]/90 recording-ring'
-                        : 'bg-[#0F6E4F] hover:bg-[#0F6E4F]/90'
+                        ? 'bg-[#DC2626] hover:bg-[#DC2626]/90 recording-ring shadow-[inset_0_1px_1px_rgba(255,255,255,0.35)]'
+                        : 'bg-[#009B52] hover:bg-[#009B52]/95 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_10px_25px_-6px_rgba(0,155,82,0.45)]'
                     }`}
                   >
                     {isRecording ? (
-                      <Square strokeWidth={1.75} className="h-6 w-6 fill-current" />
+                      <Square strokeWidth={2} className="h-7 w-7 fill-current" />
                     ) : (
-                      <Mic strokeWidth={1.75} className="h-6 w-6" />
+                      <Mic strokeWidth={2} className="h-8 w-8" />
                     )}
                   </button>
+                </div>
 
-                  {isRecording && (
-                    <span className="mt-3 font-mono text-xs font-medium text-[#C81E1E] tabular-nums">
+                {/* Equalizer Bars + Timer when recording */}
+                {isRecording && (
+                  <div className="mt-4 flex items-center gap-2.5">
+                    <div className="flex items-end gap-1 h-4" aria-hidden="true">
+                      {[0, 100, 200, 80, 160].map((delay, idx) => (
+                        <span
+                          key={idx}
+                          className="w-1 h-4 rounded-full bg-[#DC2626] origin-bottom animate-[eqBar_0.75s_ease-in-out_infinite]"
+                          style={{ animationDelay: `${delay}ms` }}
+                        />
+                      ))}
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-[#DC2626] tabular-nums">
                       {formatTimer(recordingSeconds)}
                     </span>
-                  )}
+                  </div>
+                )}
 
-                  <span className="mt-2.5 text-xs font-medium text-[#6B6860]">
-                    {isProcessing
-                      ? processingLabel
-                      : isRecording
-                        ? 'Sun raha hoon — stop karne ke liye dabayein'
-                        : 'Urdu ya Roman Urdu mein bolein'}
-                  </span>
-                </div>
-
-                {/* Text Fallback Input */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void handleVoiceTextSubmit(quickText);
-                  }}
-                  className="flex gap-2"
+                <span
+                  className={`mt-3 text-xs font-medium text-[#4E607A] ${
+                    isUrdu ? 'urdu-text' : ''
+                  }`}
                 >
-                  <input
-                    type="text"
-                    value={quickText}
-                    onChange={(e) => setQuickText(e.target.value)}
-                    placeholder="Ya type karein: Tariq ko 1450 cheeni udhaar..."
-                    className="flex-1 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-2 text-sm text-[#141413] placeholder:text-[#6B6860]/70 focus:border-[#0F6E4F] focus:bg-[#FFFFFF] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isProcessing || !quickText.trim()}
-                    aria-label="Send text entry"
-                    className="inline-flex items-center justify-center rounded-lg bg-[#141413] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2927] disabled:opacity-40"
-                  >
-                    <Send strokeWidth={1.75} className="h-4 w-4" />
-                  </button>
-                </form>
+                  {isProcessing
+                    ? processingLabel
+                    : isRecording
+                      ? t.micActivePrompt
+                      : t.micIdlePrompt}
+                </span>
               </div>
-            ) : (
-              <div className="mt-5">
-                <div
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const file = e.dataTransfer.files?.[0];
-                    if (file) void handleFileUpload(file);
-                  }}
-                  onClick={() => fileInputRef.current?.click()}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
-                  }}
-                  className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#D6D2C7] bg-[#FAF9F5] px-4 py-10 text-center transition-colors hover:border-[#0F6E4F]"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleFileUpload(file);
-                      e.target.value = '';
-                    }}
-                  />
-                  <Upload strokeWidth={1.75} className="h-6 w-6 text-[#6B6860]" />
-                  <p className="mt-3 text-sm font-medium text-[#141413]">
-                    {isProcessing ? processingLabel : 'Easypaisa / JazzCash ya Parchi Upload Karein'}
-                  </p>
-                  <p className="mt-1 text-xs text-[#6B6860]">
-                    PNG, JPG, WEBP — Click or drag &amp; drop
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
 
-          {/* Quiet Quick Demo Samples Footer */}
-          <div className="border-t border-[#E5E2D9] bg-[#FAF9F5] px-5 py-3.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
-              Quick Demo Samples
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={() =>
-                  void handleVoiceTextSubmit(
-                    'Tariq Bhai ko 1450 rupay ki Cheeni 1kg aur Cooking Oil 1L udhaar likh do'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
+              {/* Sleek Inline Command Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleVoiceTextSubmit(quickText);
+                }}
+                className="flex gap-2"
               >
-                <Mic strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
-                <span>Tariq 1,450 Udhaar</span>
-              </button>
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={() =>
-                  void handleVoiceTextSubmit('Cash sale 2200 rupay Atta 10kg aur Doodh Pack')
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
-              >
-                <Mic strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
-                <span>Cash Sale 2,200</span>
-              </button>
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={() =>
-                  void handleSampleScan(
-                    '/samples/sample_easypaisa_valid.png',
-                    'sample_easypaisa_valid.png',
-                    'easypaisa'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
-              >
-                <Smartphone strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
-                <span>Easypaisa Rs. 1,500</span>
-              </button>
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={() =>
-                  void handleSampleScan(
-                    '/samples/sample_parchi.png',
-                    'sample_parchi.png',
-                    'parchi'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#EFECE4]/60 disabled:opacity-50"
-              >
-                <FileText strokeWidth={1.75} className="h-3.5 w-3.5 text-[#6B6860]" />
-                <span>Handwritten Parchi</span>
-              </button>
+                <input
+                  type="text"
+                  value={quickText}
+                  onChange={(e) => setQuickText(e.target.value)}
+                  placeholder={t.quickTextPlaceholder}
+                  className="flex-1 rounded-xl border border-[#0A1E3F]/15 bg-[#F4F7FB] px-3.5 py-2.5 text-sm text-[#0A1E3F] placeholder:text-[#7E8FA6] focus:border-[#009B52] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isProcessing || !quickText.trim()}
+                  aria-label="Send text entry"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#0A1E3F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#163668] disabled:opacity-40"
+                >
+                  <Send strokeWidth={1.75} className="h-4 w-4" />
+                </button>
+              </form>
             </div>
+          ) : (
+            <div className="mt-6">
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) void handleFileUpload(file);
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
+                }}
+                className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#0A1E3F]/20 bg-[#F4F7FB]/60 px-4 py-12 text-center transition-colors hover:border-[#009B52] hover:bg-[#E8F7F0]/30"
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleFileUpload(file);
+                    e.target.value = '';
+                  }}
+                />
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#0A1E3F]/10 bg-white text-[#4E607A] shadow-sm">
+                  <Upload strokeWidth={1.75} className="h-5 w-5" />
+                </div>
+                <p className="mt-3.5 text-sm font-semibold text-[#0A1E3F]">
+                  {isProcessing ? processingLabel : t.uploadPrompt}
+                </p>
+                <p className="mt-1 text-xs text-[#7E8FA6]">{t.uploadHint}</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Quiet Demo Footer */}
+        <div className="border-t border-[#0A1E3F]/[0.06] bg-[#F8FAFC] px-6 py-3.5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7E8FA6]">
+            {t.quickDemoSamples}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() =>
+                void handleVoiceTextSubmit(
+                  'Tariq Bhai ko 1450 rupay ki Cheeni 1kg aur Cooking Oil 1L udhaar likh do'
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0A1E3F]/10 bg-white px-3 py-1.5 text-xs font-medium text-[#0A1E3F] transition-colors hover:border-[#009B52]/40 hover:bg-[#E8F7F0]/40 disabled:opacity-50"
+            >
+              <Mic strokeWidth={1.75} className="h-3.5 w-3.5 text-[#009B52]" />
+              <span>{t.sampleTariq}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() =>
+                void handleVoiceTextSubmit('Cash sale 2200 rupay Atta 10kg aur Doodh Pack')
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0A1E3F]/10 bg-white px-3 py-1.5 text-xs font-medium text-[#0A1E3F] transition-colors hover:border-[#009B52]/40 hover:bg-[#E8F7F0]/40 disabled:opacity-50"
+            >
+              <Mic strokeWidth={1.75} className="h-3.5 w-3.5 text-[#009B52]" />
+              <span>{t.sampleCash}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() =>
+                void handleSampleScan(
+                  '/samples/sample_easypaisa_valid.png',
+                  'sample_easypaisa_valid.png',
+                  'easypaisa'
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0A1E3F]/10 bg-white px-3 py-1.5 text-xs font-medium text-[#0A1E3F] transition-colors hover:border-[#009B52]/40 hover:bg-[#E8F7F0]/40 disabled:opacity-50"
+            >
+              <Smartphone strokeWidth={1.75} className="h-3.5 w-3.5 text-[#4E607A]" />
+              <span>{t.sampleEasypaisa}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() =>
+                void handleSampleScan(
+                  '/samples/sample_parchi.png',
+                  'sample_parchi.png',
+                  'parchi'
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0A1E3F]/10 bg-white px-3 py-1.5 text-xs font-medium text-[#0A1E3F] transition-colors hover:border-[#009B52]/40 hover:bg-[#E8F7F0]/40 disabled:opacity-50"
+            >
+              <FileText strokeWidth={1.75} className="h-3.5 w-3.5 text-[#4E607A]" />
+              <span>{t.sampleParchi}</span>
+            </button>
           </div>
         </div>
       </section>
@@ -520,7 +563,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
       {inspectorMode && (
         <InspectorBanner
           loopType="INNER"
-          title="Real-Time Khata Intake & Fraud Guard"
+          title={t.innerLoopTitle}
           checks={[
             'Gemini Structured Extraction',
             'Deterministic PKR Balance Math',

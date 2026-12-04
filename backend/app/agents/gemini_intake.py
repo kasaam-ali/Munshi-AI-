@@ -306,6 +306,7 @@ def generate_daily_closing_brief(closing_data: dict) -> str:
     settings = get_settings()
     prompt = (
         "You are MunshiAI, a warm, respectful Pakistani shop munshi. "
+        "Start with 'Assalam-o-Alaikum' (never shorten it to 'Salam'). "
         "Write a concise 20-second spoken closing brief in natural Roman Urdu (2-3 sentences) using ONLY these exact numbers: "
         f"Date: {closing_data['date_str']}, Total Sale: Rs. {total:,}, Cash/Digital Received: Rs. {cash:,}, "
         f"New Udhaar: Rs. {udhaar:,}, Overdue/Breached Customers: {overdue_count}. "
@@ -315,7 +316,7 @@ def generate_daily_closing_brief(closing_data: dict) -> str:
         try:
             resp = client.models.generate_content(model=model_name, contents=prompt)
             if resp.text and resp.text.strip():
-                return resp.text.strip()
+                return _normalize_greeting(resp.text.strip())
         except Exception as exc:
             logger.warning("Closing brief model %s failed: %s", model_name, exc)
     return fallback
@@ -342,6 +343,7 @@ def generate_weekly_pulse_brief(weekly_data: dict) -> str:
     settings = get_settings()
     prompt = (
         "You are MunshiAI, a smart Pakistani retail munshi. "
+        "Start with 'Assalam-o-Alaikum' (never shorten it to 'Salam'). "
         "Write a concise 2-3 sentence Roman Urdu weekly summary using ONLY these exact facts: "
         f"7-day Sale: Rs. {sale:,}, Cash/Digital Recovered: Rs. {cash:,}, Recovery Rate: {rate}%, "
         f"Fast-moving items to restock: {top_items}."
@@ -350,7 +352,7 @@ def generate_weekly_pulse_brief(weekly_data: dict) -> str:
         try:
             resp = client.models.generate_content(model=model_name, contents=prompt)
             if resp.text and resp.text.strip():
-                return resp.text.strip()
+                return _normalize_greeting(resp.text.strip())
         except Exception as exc:
             logger.warning("Weekly brief model %s failed: %s", model_name, exc)
     return fallback
@@ -381,19 +383,26 @@ def _fallback_silent_wav() -> bytes:
     return buf.getvalue()
 
 
+def _normalize_greeting(text: str) -> str:
+    """Ensures full 'Assalam-o-Alaikum' / 'السلام علیکم' instead of shortened 'Salam' / 'سلام'."""
+    out = re.sub(r"(?i)(?:^|(?<=[.!?\n]\s))salam\b", "Assalam-o-Alaikum", text)
+    out = re.sub(r"(?:^|(?<=[.!?\n۔]\s))سلام\b", "السلام علیکم", out)
+    return out
+
+
 @lru_cache(maxsize=64)
 def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
     """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
-    cleaned = text.strip()
+    cleaned = _normalize_greeting(text.strip())
     if not cleaned:
         return cleaned
     client = _get_genai_client()
     if client is None:
         return cleaned
     direction = (
-        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
+        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Always write full 'السلام علیکم' instead of short 'سلام'. Keep all Rs. numbers exact."
         if target_script == "urdu"
-        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
+        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Always write full 'Assalam-o-Alaikum' instead of short 'Salam'. Keep all Rs. numbers exact."
     )
     for model_name in _fast_model_chain():
         try:
@@ -402,7 +411,7 @@ def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> 
                 contents=f"{direction}\n\n{cleaned}",
             )
             if resp.text and resp.text.strip():
-                return resp.text.strip()
+                return _normalize_greeting(resp.text.strip())
         except Exception as exc:
             logger.warning("Script conversion model %s failed: %s", model_name, exc)
     return cleaned
@@ -423,9 +432,9 @@ def cached_urdu_tts(text: str) -> bytes:
     from google.genai import types  # type: ignore
 
     # Convert Roman Urdu to Urdu script so Gemini TTS speaks with authentic Pakistani Urdu pronunciation
-    tts_text = cleaned
-    if not re.search(r"[\u0600-\u06FF]", cleaned):
-        tts_text = convert_brief_script(cleaned, "urdu")
+    tts_text = _normalize_greeting(cleaned)
+    if not re.search(r"[\u0600-\u06FF]", tts_text):
+        tts_text = convert_brief_script(tts_text, "urdu")
 
     tts_models = [
         settings.GEMINI_TTS_MODEL,
@@ -438,7 +447,7 @@ def cached_urdu_tts(text: str) -> bytes:
         try:
             resp = client.models.generate_content(
                 model=model_name,
-                contents=f"Speak warmly and naturally in Pakistani Urdu:\n{tts_text}",
+                contents=tts_text,
                 config=types.GenerateContentConfig(
                     response_modalities=["AUDIO"],
                     speech_config=types.SpeechConfig(
@@ -466,19 +475,26 @@ def cached_urdu_tts(text: str) -> bytes:
     return _fallback_silent_wav()
 
 
+def _normalize_greeting(text: str) -> str:
+    """Ensures full 'Assalam-o-Alaikum' / 'السلام علیکم' instead of shortened 'Salam' / 'سلام'."""
+    out = re.sub(r"(?i)(?:^|(?<=[.!?\n]\s))salam\b", "Assalam-o-Alaikum", text)
+    out = re.sub(r"(?:^|(?<=[.!?\n۔]\s))سلام\b", "السلام علیکم", out)
+    return out
+
+
 @lru_cache(maxsize=64)
 def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> str:
     """Converts a brief between Roman Urdu and Urdu (Arabic) script using fast flash model."""
-    cleaned = text.strip()
+    cleaned = _normalize_greeting(text.strip())
     if not cleaned:
         return cleaned
     client = _get_genai_client()
     if client is None:
         return cleaned
     direction = (
-        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Keep all Rs. numbers exact."
+        "Convert this Roman Urdu shopkeeper summary into clean, natural Urdu script (اردو). Always write full 'السلام علیکم' instead of short 'سلام'. Keep all Rs. numbers exact."
         if target_script == "urdu"
-        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Keep all Rs. numbers exact."
+        else "Convert this Urdu text into clean, easy-to-read Roman Urdu. Always write full 'Assalam-o-Alaikum' instead of short 'Salam'. Keep all Rs. numbers exact."
     )
     for model_name in _fast_model_chain():
         try:
@@ -487,7 +503,7 @@ def convert_brief_script(text: str, target_script: Literal["urdu", "roman"]) -> 
                 contents=f"{direction}\n\n{cleaned}",
             )
             if resp.text and resp.text.strip():
-                return resp.text.strip()
+                return _normalize_greeting(resp.text.strip())
         except Exception as exc:
             logger.warning("Script conversion model %s failed: %s", model_name, exc)
     return cleaned
