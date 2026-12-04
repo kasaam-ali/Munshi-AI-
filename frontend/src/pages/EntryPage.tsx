@@ -65,6 +65,7 @@ export const EntryPage: React.FC<EntryPageProps> = ({
   const applyProposalResponse = (res: PendingEntryProposal) => {
     const all = [res, ...(res.additional_proposals ?? [])];
     setProposals(all);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -287,7 +288,32 @@ export const EntryPage: React.FC<EntryPageProps> = ({
         </div>
       )}
 
-      {/* Centered Capture Studio */}
+      {/* Human Gate Proposal Slips appear at TOP when active */}
+      {proposals.length > 0 && (
+        <div className="space-y-4">
+          {proposals.length > 1 && (
+            <div className="flex items-center justify-between rounded-xl border border-[#0F6E4F]/30 bg-[#E7F5EF] px-4 py-2.5 text-xs font-medium text-[#0F6E4F]">
+              <span>
+                {proposals.length} entries aik sath detect hui hain — har aik ko verify karke confirm karein:
+              </span>
+            </div>
+          )}
+          {proposals.map((item) => (
+            <ProposalCard
+              key={item.proposal_id}
+              proposal={item}
+              inspectorMode={inspectorMode}
+              isCommitting={isCommitting}
+              onConfirm={(edits) => handleConfirmProposal(item, edits)}
+              onDismiss={() =>
+                setProposals((prev) => prev.filter((p) => p.proposal_id !== item.proposal_id))
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Centered Capture Studio (moves below when verification slips are active) */}
       <section className="transition-all duration-200">
         <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <div className="p-5">
@@ -490,31 +516,6 @@ export const EntryPage: React.FC<EntryPageProps> = ({
           </div>
         </div>
       </section>
-
-      {/* Centered Human Gate Proposal Slips (supports 1 or multiple spoken entries) */}
-      {proposals.length > 0 && (
-        <div className="space-y-4">
-          {proposals.length > 1 && (
-            <div className="flex items-center justify-between rounded-xl border border-[#0F6E4F]/30 bg-[#E7F5EF] px-4 py-2.5 text-xs font-medium text-[#0F6E4F]">
-              <span>
-                {proposals.length} entries aik sath detect hui hain — har aik ko verify karke confirm karein:
-              </span>
-            </div>
-          )}
-          {proposals.map((item) => (
-            <ProposalCard
-              key={item.proposal_id}
-              proposal={item}
-              inspectorMode={inspectorMode}
-              isCommitting={isCommitting}
-              onConfirm={(edits) => handleConfirmProposal(item, edits)}
-              onDismiss={() =>
-                setProposals((prev) => prev.filter((p) => p.proposal_id !== item.proposal_id))
-              }
-            />
-          ))}
-        </div>
-      )}
 
       {inspectorMode && (
         <InspectorBanner
