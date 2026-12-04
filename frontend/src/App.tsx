@@ -18,7 +18,13 @@ export const App: React.FC = () => {
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [minSplashDone, setMinSplashDone] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setMinSplashDone(true), 1600);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const unreadNotifications = useMemo(() => {
     const all = buildNotifications(dashboard);
@@ -42,6 +48,44 @@ export const App: React.FC = () => {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+
+  const showSplash = isLoading || !minSplashDone;
+
+  if (showSplash) {
+    return (
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#F6F5F0] px-6 text-center text-[#141413]">
+        {/* Orbital Ring + MunshiAI Logo */}
+        <div className="relative flex h-40 w-40 items-center justify-center">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full border border-[#E5E2D9] border-t-[#0F6E4F] border-r-[#0F6E4F]/40 animate-[spin_2.2s_linear_infinite]"
+          />
+          <img
+            src="/logo-full.png"
+            alt="MunshiAI"
+            className="relative h-24 w-auto max-w-[132px] object-contain"
+          />
+        </div>
+
+        {/* Status Pill */}
+        <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#E5E2D9] bg-[#FFFFFF] px-4 py-1.5">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#0F6E4F]" />
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0F6E4F]">
+            LIVE KHATA ENGINE
+          </span>
+        </div>
+
+        {/* Smooth Sliding Progress Bar */}
+        <div className="mt-5 h-1.5 w-56 overflow-hidden rounded-full bg-[#E5E2D9]">
+          <div className="h-full w-2/5 rounded-full bg-[#0F6E4F] animate-[munshiSlide_1.4s_ease-in-out_infinite]" />
+        </div>
+
+        <p className="mt-3.5 text-xs font-medium text-[#6B6860]">
+          Syncing Khata, Google Sheets &amp; Stock Radar...
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F6F5F0] text-[#141413]">
@@ -74,39 +118,7 @@ export const App: React.FC = () => {
         }`}
       >
         <main className="mx-auto max-w-5xl px-5 py-7 pb-24 lg:px-10 lg:py-9 lg:pb-9">
-          {isLoading ? (
-            <div className="mx-auto my-8 flex max-w-md flex-col items-center justify-center rounded-2xl border border-[#E5E2D9] bg-[#FFFFFF] px-8 py-14 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              {/* Orbital Ring + MunshiAI Logo */}
-              <div className="relative flex h-36 w-36 items-center justify-center">
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-full border border-[#E5E2D9] border-t-[#0F6E4F] border-r-[#0F6E4F]/40 animate-[spin_2.4s_linear_infinite]"
-                />
-                <img
-                  src="/logo-full.png"
-                  alt="MunshiAI"
-                  className="relative h-20 w-auto max-w-[116px] object-contain"
-                />
-              </div>
-
-              {/* Status Pill */}
-              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3.5 py-1">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#0F6E4F]" />
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0F6E4F]">
-                  LIVE KHATA ENGINE
-                </span>
-              </div>
-
-              {/* Smooth Sliding Progress Bar */}
-              <div className="mt-5 h-1.5 w-52 overflow-hidden rounded-full bg-[#EFECE4]">
-                <div className="h-full w-2/5 rounded-full bg-[#0F6E4F] animate-[munshiSlide_1.4s_ease-in-out_infinite]" />
-              </div>
-
-              <p className="mt-3.5 text-xs font-medium text-[#6B6860]">
-                Syncing Khata, Google Sheets &amp; Stock Radar...
-              </p>
-            </div>
-          ) : loadError || !dashboard ? (
+          {loadError || !dashboard ? (
             <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               <AlertTriangle strokeWidth={1.75} className="mx-auto h-8 w-8 text-[#C81E1E]" />
               <h2 className="mt-3 text-base font-semibold tracking-[-0.02em] text-[#141413]">
