@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, AlertTriangle, Bell, ArrowUpRight, FileSpreadsheet, Volume2, Square, Loader2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { DashboardResponse, TabId } from './types/api';
@@ -27,6 +27,8 @@ export const App: React.FC = () => {
   const [dismissedBriefKeys, setDismissedBriefKeys] = useState<string[]>([]);
   const [playingBriefKey, setPlayingBriefKey] = useState<string | null>(null);
   const [loadingBriefKey, setLoadingBriefKey] = useState<string | null>(null);
+  const autoTriggeredClosingDatesRef = useRef<Record<string, boolean>>({});
+  const autoTriggeredWeeklyRef = useRef<boolean>(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setMinSplashDone(true), 1600);
@@ -55,6 +57,63 @@ export const App: React.FC = () => {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+
+  // Smart Auto-Trigger: automatically runs 10 PM PKT closing & 7-day weekly pulse when due
+  useEffect(() => {
+    if (!dashboard) return;
+
+    const checkAndRunScheduledLoops = async () => {
+      try {
+        const now = new Date();
+        const pktDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(now);
+        const pktHour = Number(
+          new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Karachi',
+            hour: 'numeric',
+            hour12: false,
+          }).format(now)
+        );
+
+        let updated = false;
+
+        if (
+          pktHour >= 22 &&
+          dashboard.latest_daily_closing?.date_str !== pktDate &&
+          !autoTriggeredClosingDatesRef.current[pktDate]
+        ) {
+          autoTriggeredClosingDatesRef.current[pktDate] = true;
+          await apiClient.runDailyClosing();
+          updated = true;
+        }
+
+        const latestWeeklyTime = dashboard.latest_weekly_pulse?.created_at
+          ? new Date(dashboard.latest_weekly_pulse.created_at).getTime()
+          : 0;
+        const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+        if (
+          (!dashboard.latest_weekly_pulse || Date.now() - latestWeeklyTime >= sevenDaysMs) &&
+          !autoTriggeredWeeklyRef.current
+        ) {
+          autoTriggeredWeeklyRef.current = true;
+          await apiClient.runWeeklyPulse();
+          updated = true;
+        }
+
+        if (updated) {
+          await loadDashboard();
+        }
+      } catch {
+        // Silent background safeguard: never interrupt UI if auto-trigger fails
+      }
+    };
+
+    void checkAndRunScheduledLoops();
+    const interval = window.setInterval(() => {
+      void checkAndRunScheduledLoops();
+    }, 60_000);
+
+    return () => window.clearInterval(interval);
+  }, [dashboard, loadDashboard]);
 
   const showSplash = isLoading || !minSplashDone;
 
