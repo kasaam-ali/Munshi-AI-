@@ -9,6 +9,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   FileSpreadsheet,
+  Bell,
+  Mic,
   type LucideIcon,
 } from 'lucide-react';
 import type { TabId } from '../types/api';
@@ -22,6 +24,8 @@ interface NavbarProps {
   sheetUrl: string | null;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  unreadNotifications?: number;
+  onOpenNotifications?: () => void;
 }
 
 const TABS: {
@@ -30,6 +34,7 @@ const TABS: {
   mobileLabel: string;
   icon: LucideIcon;
 }[] = [
+  { id: 'entry', label: 'Bol Kar / Scan', mobileLabel: 'Entry', icon: Mic },
   { id: 'home', label: 'Aaj Ka Khata', mobileLabel: 'Khata', icon: BookOpen },
   { id: 'customers', label: 'Customers & Vasooli', mobileLabel: 'Vasooli', icon: Users },
   { id: 'closing', label: 'Raat Ka Hisaab', mobileLabel: 'Closing', icon: Moon },
@@ -45,6 +50,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   sheetUrl,
   collapsed = false,
   onToggleCollapse,
+  unreadNotifications = 0,
+  onOpenNotifications,
 }) => {
   return (
     <>
@@ -147,6 +154,39 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Bottom Utility Stack */}
         <div className="px-3 py-4 border-t border-[#E5E2D9] space-y-2">
+          {onOpenNotifications && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              title="Munshi Alerts (Stock, 10 PM Closing, Vasooli)"
+              aria-label="Open notifications"
+              className={`w-full flex items-center rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] py-2 text-xs font-medium text-[#141413] transition-colors hover:bg-[#FAF9F5] ${
+                collapsed ? 'justify-center px-0' : 'justify-between px-3'
+              }`}
+            >
+              {collapsed ? (
+                <span className="relative flex items-center justify-center">
+                  <Bell strokeWidth={1.75} className="h-4 w-4 text-[#141413]" aria-hidden="true" />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-[#C81E1E]" />
+                  )}
+                </span>
+              ) : (
+                <>
+                  <span className="flex items-center gap-2">
+                    <Bell strokeWidth={1.75} className="h-3.5 w-3.5 text-[#141413]" aria-hidden="true" />
+                    <span>Alerts &amp; 10 PM</span>
+                  </span>
+                  {unreadNotifications > 0 && (
+                    <span className="rounded-full bg-[#C81E1E] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#FFFFFF] tabular-nums">
+                      {unreadNotifications}
+                    </span>
+                  )}
+                </>
+              )}
+            </button>
+          )}
+
           {sheetUrl ? (
             <a
               href={sheetUrl}
@@ -248,6 +288,22 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {onOpenNotifications && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              aria-label="Open notifications"
+              className="relative inline-flex items-center justify-center rounded-lg border border-[#E5E2D9] bg-[#FFFFFF] p-1.5 text-[#141413]"
+            >
+              <Bell strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+              {unreadNotifications > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C81E1E] px-1 font-mono text-[10px] font-medium text-[#FFFFFF] tabular-nums">
+                  {unreadNotifications}
+                </span>
+              )}
+            </button>
+          )}
+
           {sheetUrl ? (
             <a
               href={sheetUrl}
@@ -295,7 +351,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 border-t border-[#E5E2D9] bg-[#FFFFFF] lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 border-t border-[#E5E2D9] bg-[#FFFFFF] lg:hidden"
       >
         {TABS.map((tab) => {
           const Icon = tab.icon;

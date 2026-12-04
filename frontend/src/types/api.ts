@@ -165,4 +165,4 @@ export interface UpdateLimitResponse {
   sheets_synced: boolean;
 }
 
-export type TabId = 'home' | 'customers' | 'closing' | 'weekly';
+export type TabId = 'home' | 'entry' | 'customers' | 'closing' | 'weekly';

@@ -1,20 +1,29 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, AlertTriangle } from 'lucide-react';
 import type { DashboardResponse, TabId } from './types/api';
 import { apiClient } from './lib/apiClient';
 import { Navbar } from './components/Navbar';
+import { NotificationDrawer, buildNotifications } from './components/NotificationDrawer';
 import { HomePage } from './pages/HomePage';
+import { EntryPage } from './pages/EntryPage';
 import { CustomersPage } from './pages/CustomersPage';
 import { ClosingPage } from './pages/ClosingPage';
 import { WeeklyRadarPage } from './pages/WeeklyRadarPage';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [activeTab, setActiveTab] = useState<TabId>('entry');
   const [inspectorMode, setInspectorMode] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  const unreadNotifications = useMemo(() => {
+    const all = buildNotifications(dashboard);
+    return all.filter((n) => !readNotificationIds.includes(n.id)).length;
+  }, [dashboard, readNotificationIds]);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -45,6 +54,18 @@ export const App: React.FC = () => {
         sheetUrl={dashboard?.sheet_url ?? null}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        unreadNotifications={unreadNotifications}
+        onOpenNotifications={() => setNotificationsOpen(true)}
+      />
+
+      <NotificationDrawer
+        isOpen={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        dashboard={dashboard}
+        readIds={readNotificationIds}
+        onMarkAllRead={(ids) => setReadNotificationIds((prev) => Array.from(new Set([...prev, ...ids])))}
+        onMarkRead={(id) => setReadNotificationIds((prev) => (prev.includes(id) ? prev : [...prev, id]))}
+        onNavigate={setActiveTab}
       />
 
       <div
@@ -88,6 +109,15 @@ export const App: React.FC = () => {
                   dashboard={dashboard}
                   inspectorMode={inspectorMode}
                   onRefreshDashboard={loadDashboard}
+                  onGoToEntry={() => setActiveTab('entry')}
+                />
+              )}
+              {activeTab === 'entry' && (
+                <EntryPage
+                  dashboard={dashboard}
+                  inspectorMode={inspectorMode}
+                  onRefreshDashboard={loadDashboard}
+                  onGoToKhata={() => setActiveTab('home')}
                 />
               )}
               {activeTab === 'customers' && (
