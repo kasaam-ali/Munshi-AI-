@@ -14,6 +14,7 @@ export const AudioBriefPlayer: React.FC<AudioBriefPlayerProps> = ({
   title = 'Munshi Urdu Audio Brief',
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const hasArabicScript = /[\u0600-\u06FF]/.test(text || '');
 
   useEffect(() => {
@@ -23,14 +24,25 @@ export const AudioBriefPlayer: React.FC<AudioBriefPlayerProps> = ({
   }, []);
 
   const handleToggle = () => {
-    if (isPlaying) {
+    if (isPlaying || isLoading) {
       stopUrduSpeech();
+      setIsLoading(false);
       setIsPlaying(false);
     } else {
       void speakUrdu(text, {
-        onStart: () => setIsPlaying(true),
-        onEnd: () => setIsPlaying(false),
-        onError: () => setIsPlaying(false),
+        onLoading: () => setIsLoading(true),
+        onStart: () => {
+          setIsLoading(false);
+          setIsPlaying(true);
+        },
+        onEnd: () => {
+          setIsLoading(false);
+          setIsPlaying(false);
+        },
+        onError: () => {
+          setIsLoading(false);
+          setIsPlaying(false);
+        },
       });
     }
   };
@@ -53,7 +65,12 @@ export const AudioBriefPlayer: React.FC<AudioBriefPlayerProps> = ({
               : 'bg-[#141413] text-[#FFFFFF] hover:bg-[#2A2927]'
           }`}
         >
-          {isPlaying ? (
+          {isLoading ? (
+            <>
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#FFFFFF] border-t-transparent" />
+              <span>Audio Tayyar Ho Raha Hai...</span>
+            </>
+          ) : isPlaying ? (
             <>
               <Square strokeWidth={1.75} className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               <span>Rokein</span>

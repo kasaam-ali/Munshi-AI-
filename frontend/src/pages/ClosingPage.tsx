@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Moon,
   Play,
@@ -31,7 +31,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
 
   const activeReport = report ?? dashboard.latest_daily_closing;
 
-  const handleRunClosing = async () => {
+  const handleRunClosing = useCallback(async () => {
     setErrorMsg(null);
     setIsRunning(true);
     try {
@@ -43,7 +43,15 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
     } finally {
       setIsRunning(false);
     }
-  };
+  }, [onRefreshDashboard]);
+
+  // Auto-generate 10 PM closing automatically when tab opens if not generated yet
+  useEffect(() => {
+    if (!activeReport && !isRunning) {
+      void handleRunClosing();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const totalFlow = activeReport
     ? activeReport.cash_in_pkr + activeReport.udhaar_out_pkr
@@ -122,6 +130,13 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
             </span>
           </div>
 
+          {/* Urdu Audio Munshi Brief at TOP */}
+          <AudioBriefPlayer
+            text={activeReport.urdu_brief}
+            buttonLabel="Munshi Brief Sunein"
+            title="Raat Ka Urdu Munshi Brief"
+          />
+
           {/* Unified Closing Statement Strip + Proportion Bar */}
           <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
             <div className="grid grid-cols-1 divide-y divide-[#E5E2D9] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -169,13 +184,6 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({
               </div>
             </div>
           </div>
-
-          {/* Urdu Audio Munshi Brief */}
-          <AudioBriefPlayer
-            text={activeReport.urdu_brief}
-            buttonLabel="Munshi Brief Sunein"
-            title="Raat Ka Urdu Munshi Brief"
-          />
 
           {inspectorMode && (
             <InspectorBanner

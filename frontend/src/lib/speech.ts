@@ -1,4 +1,5 @@
 let activeAudio: HTMLAudioElement | null = null;
+const ttsBlobUrlCache = new Map<string, string>();
 
 export function stopUrduSpeech(): void {
   if (activeAudio) {
@@ -12,6 +13,7 @@ export function stopUrduSpeech(): void {
 }
 
 export interface SpeakCallbacks {
+  onLoading?: () => void;
   onStart?: () => void;
   onEnd?: () => void;
   onError?: () => void;
@@ -38,8 +40,8 @@ function fallbackSpeechSynthesis(text: string, callbacks?: SpeakCallbacks): void
 }
 
 /**
- * Plays Urdu audio from `/api/v1/tts?text=...` (Gemini 3.8 Flash TTS WAV)
- * and automatically falls back to browser Web SpeechSynthesis if offline/unavailable.
+ * Fetches Urdu WAV from `/api/v1/tts?text=...` (Gemini 3.8 Flash TTS), caches the
+ * blob URL in memory for instant replay, and falls back to Web SpeechSynthesis.
  */
 export async function speakUrdu(text: string, callbacks?: SpeakCallbacks): Promise<void> {
   const clean = text?.trim();
@@ -50,43 +52,39 @@ export async function speakUrdu(text: string, callbacks?: SpeakCallbacks): Promi
 
   stopUrduSpeech();
 
-  const ttsUrl = `/api/v1/tts?text=${encodeURIComponent(clean)}`;
-  const audio = new Audio(ttsUrl);
-  activeAudio = audio;
-
-  let settled = false;
-
-  const cleanup = () => {
-    if (activeAudio === audio) {
-      activeAudio = null;
-    }
-  };
-
-  audio.onplay = () => {
-    if (!settled) callbacks?.onStart?.();
-  };
-
-  audio.onended = () => {
-    settled = true;
-    cleanup();
-    callbacks?.onEnd?.();
-  };
-
-  audio.onerror = () => {
-    if (settled) return;
-    settled = true;
-    cleanup();
-    fallbackSpeechSynthesis(clean, callbacks);
-  };
-
   try {
+    let objectUrl = ttsBlobUrlCache.get(clean);
+    if (!objectUrl) {
+      callbacks?.onLoading?.();
+      const ttsUrl = `/api/v1/tts?text=${encodeURIComponent(clean.slice(0, 1000))}`;
+      const resp = await fetch(ttsUrl);
+      if (!resp.ok) {
+        throw new Error(`TTS HTTP ${resp.status}`);
+      }
+      const blob = await resp.blob();
+      if (blob.size < 100) {
+        throw new Error('Empty TTS audio');
+      }
+      objectUrl = URL.createObjectURL(blob);
+      ttsBlobUrlCache.set(clean, objectUrl);
+    }
+
+    const audio = new Audio(objectUrl);
+    activeAudio = audio;
+
+    audio.onplay = () => callbacks?.onStart?.();
+    audio.onended = () => {
+      if (activeAudio === audio) activeAudio = null;
+      callbacks?.onEnd?.();
+    };
+    audio.onerror = () => {
+      if (activeAudio === audio) activeAudio = null;
+      fallbackSpeechSynthesis(clean, callbacks);
+    };
+
     callbacks?.onStart?.();
     await audio.play();
   } catch {
-    if (!settled) {
-      settled = true;
-      cleanup();
-      fallbackSpeechSynthesis(clean, callbacks);
-    }
+    fallbackSpeechSynthesis(clean, callbacks);
   }
 }
