@@ -25,9 +25,12 @@ class LedgerRepository:
     def __init__(self, db_path: Optional[Path] = None, use_local: Optional[bool] = None) -> None:
         settings = get_settings()
         self._lock = threading.RLock()
-        default_db_path = (
-            Path("/tmp/local_db.json") if os.getenv("VERCEL") else settings.LOCAL_DB_PATH
+        is_serverless = bool(
+            os.getenv("VERCEL")
+            or os.getenv("VERCEL_ENV")
+            or os.getenv("AWS_LAMBDA_FUNCTION_NAME")
         )
+        default_db_path = Path("/tmp/local_db.json") if is_serverless else settings.LOCAL_DB_PATH
         self._db_path = db_path or default_db_path
         self._firestore_client = None
         self._use_local = settings.USE_LOCAL_DB if use_local is None else use_local
@@ -78,11 +81,23 @@ class LedgerRepository:
             }
 
     def _write_local(self, data: dict) -> None:
-        self._db_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = self._db_path.with_suffix(".tmp")
-        with tmp_path.open("w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-        tmp_path.replace(self._db_path)
+        try:
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = self._db_path.with_suffix(".tmp")
+            with tmp_path.open("w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            tmp_path.replace(self._db_path)
+        except OSError:
+            fallback = Path("/tmp/local_db.json")
+            if self._db_path != fallback:
+                self._db_path = fallback
+                fallback.parent.mkdir(parents=True, exist_ok=True)
+                tmp_path = fallback.with_suffix(".tmp")
+                with tmp_path.open("w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2, ensure_ascii=False)
+                tmp_path.replace(fallback)
+            else:
+                raise
 
     def _ensure_seeded(self) -> None:
         with self._lock:
