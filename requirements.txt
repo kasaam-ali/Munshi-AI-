@@ -1,0 +1,7 @@
+fastapi
+pydantic
+python-multipart
+google-genai
+gspread
+google-auth
+python-dotenv

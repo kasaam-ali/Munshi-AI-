@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import threading
 from pathlib import Path
 from typing import Optional
@@ -24,7 +25,10 @@ class LedgerRepository:
     def __init__(self, db_path: Optional[Path] = None, use_local: Optional[bool] = None) -> None:
         settings = get_settings()
         self._lock = threading.RLock()
-        self._db_path = db_path or settings.LOCAL_DB_PATH
+        default_db_path = (
+            Path("/tmp/local_db.json") if os.getenv("VERCEL") else settings.LOCAL_DB_PATH
+        )
+        self._db_path = db_path or default_db_path
         self._firestore_client = None
         self._use_local = settings.USE_LOCAL_DB if use_local is None else use_local
 
@@ -111,7 +115,7 @@ class LedgerRepository:
                 return [CustomerRecord(**c) for c in data["customers"]]
             assert self._firestore_client is not None
             docs = self._firestore_client.collection("customers").stream()
-            return [CustomerRecord(**d.to_dict()) for d in docs]
+            return [CustomerRecord(**(d.to_dict() or {})) for d in docs]
 
     def get_customer(self, customer_id: str) -> Optional[CustomerRecord]:
         with self._lock:
@@ -122,7 +126,7 @@ class LedgerRepository:
                 return None
             assert self._firestore_client is not None
             doc = self._firestore_client.collection("customers").document(customer_id).get()
-            return CustomerRecord(**doc.to_dict()) if doc.exists else None
+            return CustomerRecord(**(doc.to_dict() or {})) if doc.exists else None
 
     def save_customer(self, customer: CustomerRecord) -> CustomerRecord:
         with self._lock:
@@ -156,7 +160,7 @@ class LedgerRepository:
             else:
                 assert self._firestore_client is not None
                 docs = self._firestore_client.collection("transactions").stream()
-                txs = [TransactionRecord(**d.to_dict()) for d in docs]
+                txs = [TransactionRecord(**(d.to_dict() or {})) for d in docs]
             txs.sort(key=lambda x: x.created_at, reverse=True)
             return txs
 
@@ -197,7 +201,7 @@ class LedgerRepository:
             else:
                 assert self._firestore_client is not None
                 docs = self._firestore_client.collection("daily_closings").stream()
-                rows = [DailyClosingReport(**d.to_dict()) for d in docs]
+                rows = [DailyClosingReport(**(d.to_dict() or {})) for d in docs]
             rows.sort(key=lambda x: x.created_at, reverse=True)
             return rows
 
@@ -221,7 +225,7 @@ class LedgerRepository:
             else:
                 assert self._firestore_client is not None
                 docs = self._firestore_client.collection("weekly_pulses").stream()
-                rows = [WeeklyPulseReport(**d.to_dict()) for d in docs]
+                rows = [WeeklyPulseReport(**(d.to_dict() or {})) for d in docs]
             rows.sort(key=lambda x: x.created_at, reverse=True)
             return rows
 

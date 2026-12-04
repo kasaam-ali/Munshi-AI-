@@ -92,6 +92,8 @@ class GoogleSheetsSync:
             creds = None
             if self._creds_json:
                 info = json.loads(self._creds_json)
+                if isinstance(info.get("private_key"), str):
+                    info["private_key"] = info["private_key"].replace("\\n", "\n")
                 creds = Credentials.from_service_account_info(info, scopes=SCOPES)
             else:
                 creds_file = self._resolve_creds_file()
