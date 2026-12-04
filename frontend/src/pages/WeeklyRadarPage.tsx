@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   TrendingUp,
   Play,
@@ -31,7 +31,7 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
 
   const activePulse = pulse ?? dashboard.latest_weekly_pulse;
 
-  const handleRunWeekly = async () => {
+  const handleRunWeekly = useCallback(async () => {
     setErrorMsg(null);
     setIsRunning(true);
     try {
@@ -43,7 +43,15 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
     } finally {
       setIsRunning(false);
     }
-  };
+  }, [onRefreshDashboard]);
+
+  // Auto-generate weekly pulse & restock radar on tab open if not generated yet
+  useEffect(() => {
+    if (!activePulse && !isRunning) {
+      void handleRunWeekly();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -100,9 +108,16 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
         </div>
       ) : (
         <div className="space-y-6">
-          {/* 7-Day Executive Summary Strip */}
-          <div className="grid grid-cols-1 divide-y divide-[#E5E2D9] rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="p-4">
+          {/* Urdu Weekly Brief at TOP */}
+          <AudioBriefPlayer
+            text={activePulse.urdu_weekly_brief}
+            buttonLabel="Haftay Ka Brief Sunein"
+            title="Weekly Urdu Munshi Summary"
+          />
+
+          {/* 4 Separate 7-Day Executive Summary Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
                 7-Day Sales
               </span>
@@ -113,7 +128,7 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
                 {activePulse.period_label}
               </span>
             </div>
-            <div className="p-4">
+            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
                 Cash In (7d)
               </span>
@@ -121,7 +136,7 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
                 {formatPKR(activePulse.total_cash_in_7d_pkr)}
               </p>
             </div>
-            <div className="p-4">
+            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
                 Udhaar Out (7d)
               </span>
@@ -129,7 +144,7 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
                 {formatPKR(activePulse.total_udhaar_7d_pkr)}
               </p>
             </div>
-            <div className="p-4">
+            <div className="rounded-xl border border-[#E5E2D9] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6B6860]">
                 Recovery Rate
               </span>
@@ -284,13 +299,6 @@ export const WeeklyRadarPage: React.FC<WeeklyRadarPageProps> = ({
               </div>
             </section>
           )}
-
-          {/* Urdu Weekly Brief */}
-          <AudioBriefPlayer
-            text={activePulse.urdu_weekly_brief}
-            buttonLabel="Haftay Ka Brief Sunein"
-            title="Weekly Urdu Munshi Summary"
-          />
         </div>
       )}
     </div>
